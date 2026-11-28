@@ -230,8 +230,8 @@ contains
       integer :: mode_heat, k, nz
       real(dp) :: rfac, sigma_dep, f_mirror, f_back, P_lift_cur
       real(dp) :: L_fixed, F_ext, area_surf, P_flux_surf, P_beam_total, L_deposited
-      real(dp) :: tau_max_star, dtau_k, a_k, b_raw, b_k, norm_inv
-      real(dp) :: e_a, w_k, dw_dlnrk, dw2_dlnr1, dtau_1
+      real(dp) :: tau_max_star, m_ext_top, m_ext_bot, a_raw, b_raw, a_k, b_k, norm_inv
+      real(dp) :: e_a, e_b, w_k, dw_dlnrk, dw_dlnrkp1
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
@@ -264,9 +264,10 @@ contains
          end if
       end if
 
-      ! 2. Consecutive spherical Beer-Lambert attenuation for Modes 1 & 2 + parasitic lift back-heating:
-      !    y_1^top = 0, y_k^bot = y_k^top + dm_k / (4*pi*r_k^2) = y_{k+1}^top.
-      !    Telescoping weights sum identically to 1 across all cells at arbitrary Sigma_dep.
+      ! 2. Exact 2-face spherical Beer-Lambert attenuation for Modes 1 & 2 + parasitic lift back-heating:
+      !    Accumulate exterior mass m_ext_top = sum_{j<k} dm_j without catastrophic cancellation,
+      !    defining interface optical depths tau_face(k) = m_ext_top / (4*pi*r_k^2*Sigma_dep).
+      !    Weights telescope identically to 1 and have exact 3-cell stencil partials (i_lnR_00, i_lnR_p1).
       L_fixed = 0d0
       F_ext = 0d0
       if (mode_heat == 1) then
@@ -286,59 +287,66 @@ contains
          sigma_dep = s% x_ctrl(2)
          if (sigma_dep <= 0d0) sigma_dep = 10d0
 
-         ! First pass: find total optical depth tau_max_star = min(ymax_sigma_mult, sum_k dtau_k)
-         tau_max_star = 0d0
-         do k = 1, nz
-            dtau_k = s% dm(k) / (4d0 * pi * s% r(k) * s% r(k) * sigma_dep)
-            tau_max_star = tau_max_star + dtau_k
-            if (tau_max_star >= ymax_sigma_mult) then
-               tau_max_star = ymax_sigma_mult
-               exit
-            end if
-         end do
+         if (s% R_center > 0d0) then
+            tau_max_star = min(ymax_sigma_mult, &
+               max(0d0, s% xmstar - s% M_center) / (4d0 * pi * s% R_center * s% R_center * sigma_dep))
+         else
+            tau_max_star = ymax_sigma_mult
+         end if
 
          if (tau_max_star > 1d-30) then
             norm_inv = 1d0 / (-expm1(-tau_max_star))
-            a_k = 0d0
-            dtau_1 = s% dm(1) / (area_surf * sigma_dep)
+            m_ext_top = 0d0
             do k = 1, nz
-               if (a_k >= ymax_sigma_mult) exit
-               dtau_k = s% dm(k) / (4d0 * pi * s% r(k) * s% r(k) * sigma_dep)
-               b_raw = a_k + dtau_k
-               b_k = min(ymax_sigma_mult, b_raw)
+               if (k == 1) then
+                  a_raw = 0d0
+               else
+                  a_raw = m_ext_top / (4d0 * pi * s% r(k) * s% r(k) * sigma_dep)
+               end if
+               if (a_raw >= ymax_sigma_mult) exit
+
+               m_ext_bot = m_ext_top + s% dm(k)
+               if (k < nz) then
+                  b_raw = m_ext_bot / (4d0 * pi * s% r(k + 1) * s% r(k + 1) * sigma_dep)
+               else if (s% R_center > 0d0) then
+                  b_raw = m_ext_bot / (4d0 * pi * s% R_center * s% R_center * sigma_dep)
+               else
+                  b_raw = ymax_sigma_mult
+               end if
+
+               a_k = a_raw
+               b_k = min(ymax_sigma_mult, max(a_k, b_raw))
 
                e_a = exp(-a_k)
+               e_b = exp(-b_k)
                w_k = e_a * (-expm1(-(b_k - a_k))) * norm_inv
 
                s% extra_heat(k)%val = s% extra_heat(k)%val + (P_beam_total * w_k) / s% dm(k)
                L_deposited = L_deposited + P_beam_total * w_k
 
-               ! Exact on-stencil radial partials:
-               ! (a) Local shell thickness d(dtau_k)/d(ln r_k) = -2 * dtau_k -> dw_k/d(ln r_k) = -2*dtau_k*exp(-b_k)*norm_inv (for b_raw < C)
-               if (b_raw < ymax_sigma_mult) then
-                  dw_dlnrk = -2d0 * dtau_k * exp(-b_k) * norm_inv
-               else
-                  dw_dlnrk = 0d0
+               ! Exact 3-cell stencil partials wrt ln(r_k) (i_lnR_00) and ln(r_{k+1}) (i_lnR_p1):
+               if (k > 1 .and. a_k > 0d0) then
+                  dw_dlnrk = 2d0 * a_k * e_a * norm_inv
+                  s% extra_heat(k)%d1Array(i_lnR_00) = s% extra_heat(k)%d1Array(i_lnR_00) + &
+                     (P_beam_total * dw_dlnrk) / s% dm(k)
                end if
-               s% extra_heat(k)%d1Array(i_lnR_00) = s% extra_heat(k)%d1Array(i_lnR_00) + &
-                  (P_beam_total * dw_dlnrk) / s% dm(k)
 
-               ! (b) Surface collecting-area derivative d(P_flux_surf)/d(ln r_1) = 2 * P_flux_surf
-               !     plus d(a_2)/d(ln r_1) = -2 * dtau_1 on the 3-cell stencil (k=1: i_lnR_00, k=2: i_lnR_m1)
+               if (k < nz .and. b_raw < ymax_sigma_mult .and. b_raw > a_k) then
+                  dw_dlnrkp1 = -2d0 * b_k * e_b * norm_inv
+                  s% extra_heat(k)%d1Array(i_lnR_p1) = s% extra_heat(k)%d1Array(i_lnR_p1) + &
+                     (P_beam_total * dw_dlnrkp1) / s% dm(k)
+               end if
+
+               ! Surface collecting-area derivative d(P_flux_surf)/d(ln r_1) = 2 * P_flux_surf on stencil cells k=1,2
                if (k == 1) then
                   s% extra_heat(1)%d1Array(i_lnR_00) = s% extra_heat(1)%d1Array(i_lnR_00) + &
                      (2d0 * P_flux_surf * w_k) / s% dm(1)
                else if (k == 2) then
-                  if (b_raw < ymax_sigma_mult) then
-                     dw2_dlnr1 = 2d0 * dtau_1 * (e_a - exp(-b_k)) * norm_inv
-                  else
-                     dw2_dlnr1 = 2d0 * dtau_1 * e_a * norm_inv
-                  end if
                   s% extra_heat(2)%d1Array(i_lnR_m1) = s% extra_heat(2)%d1Array(i_lnR_m1) + &
-                     (2d0 * P_flux_surf * w_k + P_beam_total * dw2_dlnr1) / s% dm(2)
+                     (2d0 * P_flux_surf * w_k) / s% dm(2)
                end if
 
-               a_k = b_k
+               m_ext_top = m_ext_bot
             end do
          end if
       end if
@@ -657,6 +665,38 @@ contains
    end subroutine extras_startup
 
 
+   subroutine apply_onset_timestep_caps(s)
+      type(star_info), pointer :: s
+      logical :: any_intervention
+      real(dp) :: t_start, tau_ramp, dt_to_start, dt_on, dt_cap_yr
+
+      t_start = s% x_ctrl(10)
+      tau_ramp = s% x_ctrl(11)
+      any_intervention = (s% x_integer_ctrl(1) > 0) .or. lift_is_enabled(s) .or. (s% x_integer_ctrl(3) > 0)
+      if (.not. any_intervention .or. t_start <= 0d0) return
+
+      if (s% star_age < t_start) then
+         dt_to_start = t_start - s% star_age
+         if (s% dt_next > dt_to_start * secyer) then
+            s% dt_next = dt_to_start * secyer
+         end if
+      else
+         dt_on = s% star_age - t_start
+         if (tau_ramp > 0d0) then
+            if (dt_on < 1d-2 * tau_ramp) then
+               dt_cap_yr = max(20d0, min(1d3, 0.05d0 * tau_ramp))
+               if (s% dt_next > dt_cap_yr * secyer) s% dt_next = dt_cap_yr * secyer
+            else if (dt_on < 4d0 * tau_ramp) then
+               dt_cap_yr = max(50d0, 0.25d0 * tau_ramp)
+               if (s% dt_next > dt_cap_yr * secyer) s% dt_next = dt_cap_yr * secyer
+            end if
+         else if (dt_on < 1d4) then
+            if (s% dt_next > 1d3 * secyer) s% dt_next = 1d3 * secyer
+         end if
+      end if
+   end subroutine apply_onset_timestep_caps
+
+
    integer function extras_start_step(id)
       integer, intent(in) :: id
       integer :: ierr
@@ -667,6 +707,9 @@ contains
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
       extras_start_step = keep_going
+
+      ! Enforce onset/ramp timestep cap BEFORE star_evolve_step (critical on step 1 after load_saved_model)
+      call apply_onset_timestep_caps(s)
 
       ! Configure MESA's native per-step mass-change limit + retry guard when lifting is active
       if (lift_is_enabled(s)) then
@@ -705,12 +748,11 @@ contains
    integer function extras_finish_step(id)
       integer, intent(in) :: id
       integer :: ierr, mode_lift
-      logical :: any_intervention
       type(star_info), pointer :: s
       real(dp) :: L_bol, L_nuc, n_M, err_bol, err_prop, dt_yr, tau_ctrl
       real(dp) :: alpha_L, tau_ms_est, mdot_ff, kp, ki, int_max, int_cand
       real(dp) :: cmd_unsat, cmd_raw, cmd_prev, max_slew, realized_msun_yr
-      real(dp) :: t_start, tau_ramp, dt_to_start, dt_cap_yr, f_dm_lim, mdot_next_cgs
+      real(dp) :: t_start, f_dm_lim, mdot_next_cgs
 
       extras_finish_step = terminate
       ierr = 0
@@ -723,23 +765,9 @@ contains
       err_bol = 0d0
 
       t_start = s% x_ctrl(10)
-      tau_ramp = s% x_ctrl(11)
-      any_intervention = (s% x_integer_ctrl(1) > 0) .or. lift_is_enabled(s) .or. (s% x_integer_ctrl(3) > 0)
 
       ! 1. Land accurately on t_start from below and resolve onset ramp (runs AFTER star_pick_next_timestep)
-      if (any_intervention .and. t_start > 0d0) then
-         if (s% star_age < t_start) then
-            dt_to_start = t_start - s% star_age
-            if (s% dt_next > dt_to_start * secyer) then
-               s% dt_next = dt_to_start * secyer
-            end if
-         else if (tau_ramp > 0d0 .and. (s% star_age - t_start) < 4d0 * tau_ramp) then
-            dt_cap_yr = max(50d0, 0.25d0 * tau_ramp)
-            if (s% dt_next > dt_cap_yr * secyer) then
-               s% dt_next = dt_cap_yr * secyer
-            end if
-         end if
-      end if
+      call apply_onset_timestep_caps(s)
 
       mode_lift = s% x_integer_ctrl(2)
       if (s% star_age < t_start) return

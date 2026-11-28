@@ -400,6 +400,8 @@ def run_one(work_dir: pathlib.Path, name: str, omp_threads: int) -> Dict[str, An
 
     env = os.environ.copy()
     env["OMP_NUM_THREADS"] = str(omp_threads)
+    env["OMP_WAIT_POLICY"] = "PASSIVE"
+    env["GOMP_SPINCOUNT"] = "0"
 
     t0 = time.time()
     with open(log_path, "wb") as logf:
