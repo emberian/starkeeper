@@ -1,0 +1,1140 @@
+{
+  "propulsion": {
+    "constants": {
+      "v_esc_sun_kms": 617.6747203582265,
+      "sigma_crit_kg_m2": 0.0007656489652012943
+    },
+    "classes": {
+      "natural_solar_wind": {
+        "thrust_N": 504071285522346.4,
+        "accel_m_s2": 2.5350470251223155e-16,
+        "time_1ly_yr": 273766532.8340921,
+        "jet_power_W": 1.0081425710446928e+20,
+        "mdot_Msun_yr": 2e-14
+      },
+      "shkadov_statite": {
+        "thrust_N": 6.38441678209263e+17,
+        "accel_m_s2": 3.2108150643441896e-13,
+        "time_1ly_yr": 7692468.380855158,
+        "statite_mass_0p2AU_kg": 4.306459662758144e+18,
+        "thrust_per_swarm_mass_N_kg": 0.14825209759432934
+      },
+      "tolley_lifted_jet_ideal_1Lsun": {
+        "u_opt_kms": 617.6747203582265,
+        "min_P_over_F_W_per_N": 617674.7203582266,
+        "thrust_N": 6.197436731391425e+20,
+        "accel_m_s2": 3.116780106412372e-10,
+        "time_1ly_yr": 246899.54190297786,
+        "mdot_Msun_yr": 1.5923931584746633e-08,
+        "mass_fraction_1ly": 0.0039316114135683035
+      },
+      "tolley_lifted_jet_20pct": {
+        "thrust_N": 1.239487346278285e+20,
+        "accel_m_s2": 6.233560212824745e-11,
+        "time_1ly_yr": 552084.1593086162,
+        "mdot_Msun_yr": 3.1847863169493263e-09
+      },
+      "caplan_30kyr_target": {
+        "target_time_1ly_yr": 30000.0,
+        "required_accel_m_s2": 2.1110777189083523e-08,
+        "required_thrust_N": 4.1976880470545565e+22,
+        "delta_v_star_kms": 19.986163866666665,
+        "min_physical_power_Lsun": 67.73264865766701,
+        "pure_fusion_chi1": {
+          "u_exhaust_kms": 21693.594172290545,
+          "mdot_Msun_yr": 3.070977805389083e-08,
+          "mass_consumed_30kyr_Msun": 0.0009212933416167249,
+          "P_lift_Lsun": 0.964264945828686,
+          "P_reactor_thermal_Lsun": 2380.793236126674
+        },
+        "matter_conversion_0p02c": {
+          "u_exhaust_kms": 5995.84916,
+          "mdot_Msun_yr": 1.111111111111111e-07,
+          "mass_consumed_30kyr_Msun": 0.003333333333333333,
+          "P_jet_Lsun": 332.2336411520773
+        }
+      }
+    },
+    "tolley_curve": [
+      {
+        "u_inf_kms": 50.0,
+        "P_over_F_kW_per_N": 3840.2206,
+        "F_at_1Lsun_N": 9.96817734457563e+19,
+        "t_1ly_at_1Lsun_yr": 615628.1316670188,
+        "mdot_at_1Lsun_Msun_yr": 3.164053222113949e-08
+      },
+      {
+        "u_inf_kms": 54.059,
+        "P_over_F_kW_per_N": 3555.7832,
+        "F_at_1Lsun_N": 1.0765560605412868e+20,
+        "t_1ly_at_1Lsun_yr": 592390.3973105624,
+        "mdot_at_1Lsun_Msun_yr": 3.1605769555578745e-08
+      },
+      {
+        "u_inf_kms": 58.448,
+        "P_over_F_kW_per_N": 3293.0201,
+        "F_at_1Lsun_N": 1.1624587463456693e+20,
+        "t_1ly_at_1Lsun_yr": 570082.3041263436,
+        "mdot_at_1Lsun_Msun_yr": 3.1565230384544255e-08
+      },
+      {
+        "u_inf_kms": 63.192,
+        "P_over_F_kW_per_N": 3050.3295,
+        "F_at_1Lsun_N": 1.2549464075586254e+20,
+        "t_1ly_at_1Lsun_yr": 548673.1970415473,
+        "mdot_at_1Lsun_Msun_yr": 3.1517973684294445e-08
+      },
+      {
+        "u_inf_kms": 68.322,
+        "P_over_F_kW_per_N": 2826.2321,
+        "F_at_1Lsun_N": 1.3544535348940192e+20,
+        "t_1ly_at_1Lsun_yr": 528134.185262957,
+        "mdot_at_1Lsun_Msun_yr": 3.146291194132763e-08
+      },
+      {
+        "u_inf_kms": 73.869,
+        "P_over_F_kW_per_N": 2619.3619,
+        "F_at_1Lsun_N": 1.4614246374498827e+20,
+        "t_1ly_at_1Lsun_yr": 508438.1416978368,
+        "mdot_at_1Lsun_Msun_yr": 3.139879080653816e-08
+      },
+      {
+        "u_inf_kms": 79.866,
+        "P_over_F_kW_per_N": 2428.458,
+        "F_at_1Lsun_N": 1.5763089252713208e+20,
+        "t_1ly_at_1Lsun_yr": 489559.7087670199,
+        "mdot_at_1Lsun_Msun_yr": 3.132416682390367e-08
+      },
+      {
+        "u_inf_kms": 86.349,
+        "P_over_F_kW_per_N": 2252.3567,
+        "F_at_1Lsun_N": 1.6995531842833823e+20,
+        "t_1ly_at_1Lsun_yr": 471475.310587861,
+        "mdot_at_1Lsun_Msun_yr": 3.123738340445094e-08
+      },
+      {
+        "u_inf_kms": 93.359,
+        "P_over_F_kW_per_N": 2089.9846,
+        "F_at_1Lsun_N": 1.8315924404136523e+20,
+        "t_1ly_at_1Lsun_yr": 454163.1713760491,
+        "mdot_at_1Lsun_Msun_yr": 3.113654539454403e-08
+      },
+      {
+        "u_inf_kms": 100.938,
+        "P_over_F_kW_per_N": 1940.352,
+        "F_at_1Lsun_N": 1.9728379542525077e+20,
+        "t_1ly_at_1Lsun_yr": 437603.3397368325,
+        "mdot_at_1Lsun_Msun_yr": 3.101949283330893e-08
+      },
+      {
+        "u_inf_kms": 109.132,
+        "P_over_F_kW_per_N": 1802.5467,
+        "F_at_1Lsun_N": 2.1236620390894177e+20,
+        "t_1ly_at_1Lsun_yr": 421777.7182760798,
+        "mdot_at_1Lsun_Msun_yr": 3.088377482345678e-08
+      },
+      {
+        "u_inf_kms": 117.992,
+        "P_over_F_kW_per_N": 1675.7288,
+        "F_at_1Lsun_N": 2.2843791629976768e+20,
+        "t_1ly_at_1Lsun_yr": 406670.0976467226,
+        "mdot_at_1Lsun_Msun_yr": 3.072662486946209e-08
+      },
+      {
+        "u_inf_kms": 127.57,
+        "P_over_F_kW_per_N": 1559.1253,
+        "F_at_1Lsun_N": 2.4552227935156004e+20,
+        "t_1ly_at_1Lsun_yr": 392266.19374305755,
+        "mdot_at_1Lsun_Msun_yr": 3.054493958152751e-08
+      },
+      {
+        "u_inf_kms": 137.927,
+        "P_over_F_kW_per_N": 1452.0254,
+        "F_at_1Lsun_N": 2.63631749044322e+20,
+        "t_1ly_at_1Lsun_yr": 378553.6862516676,
+        "mdot_at_1Lsun_Msun_yr": 3.033526331145088e-08
+      },
+      {
+        "u_inf_kms": 149.124,
+        "P_over_F_kW_per_N": 1353.7763,
+        "F_at_1Lsun_N": 2.8276458735586043e+20,
+        "t_1ly_at_1Lsun_yr": 365522.2561542495,
+        "mdot_at_1Lsun_Msun_yr": 3.009378207340144e-08
+      },
+      {
+        "u_inf_kms": 161.23,
+        "P_over_F_kW_per_N": 1263.7791,
+        "F_at_1Lsun_N": 3.0290103191915364e+20,
+        "t_1ly_at_1Lsun_yr": 353163.6190519626,
+        "mdot_at_1Lsun_Msun_yr": 2.9816330983161194e-08
+      },
+      {
+        "u_inf_kms": 174.318,
+        "P_over_F_kW_per_N": 1181.4853,
+        "F_at_1Lsun_N": 3.239989609230621e+20,
+        "t_1ly_at_1Lsun_yr": 341471.55035225826,
+        "mdot_at_1Lsun_Msun_yr": 2.949842036434781e-08
+      },
+      {
+        "u_inf_kms": 188.47,
+        "P_over_F_kW_per_N": 1106.3931,
+        "F_at_1Lsun_N": 3.4598913065541134e+20,
+        "t_1ly_at_1Lsun_yr": 330441.89745457214,
+        "mdot_at_1Lsun_Msun_yr": 2.9135286511906123e-08
+      },
+      {
+        "u_inf_kms": 203.77,
+        "P_over_F_kW_per_N": 1038.045,
+        "F_at_1Lsun_N": 3.6877013949155325e+20,
+        "t_1ly_at_1Lsun_yr": 320072.5731435579,
+        "mdot_at_1Lsun_Msun_yr": 2.872197370053935e-08
+      },
+      {
+        "u_inf_kms": 220.312,
+        "P_over_F_kW_per_N": 976.0242,
+        "F_at_1Lsun_N": 3.922033714616401e+20,
+        "t_1ly_at_1Lsun_yr": 310363.5235344349,
+        "mdot_at_1Lsun_Msun_yr": 2.825345413236891e-08
+      },
+      {
+        "u_inf_kms": 238.197,
+        "P_over_F_kW_per_N": 919.9528,
+        "F_at_1Lsun_N": 4.161082928971019e+20,
+        "t_1ly_at_1Lsun_yr": 301316.66324269807,
+        "mdot_at_1Lsun_Msun_yr": 2.7724791811799558e-08
+      },
+      {
+        "u_inf_kms": 257.534,
+        "P_over_F_kW_per_N": 869.489,
+        "F_at_1Lsun_N": 4.402586095027192e+20,
+        "t_1ly_at_1Lsun_yr": 292935.7701432705,
+        "mdot_at_1Lsun_Msun_yr": 2.713135443954303e-08
+      },
+      {
+        "u_inf_kms": 278.441,
+        "P_over_F_kW_per_N": 824.325,
+        "F_at_1Lsun_N": 4.6437992292527813e+20,
+        "t_1ly_at_1Lsun_yr": 285226.3323569203,
+        "mdot_at_1Lsun_Msun_yr": 2.6469073956568823e-08
+      },
+      {
+        "u_inf_kms": 301.045,
+        "P_over_F_kW_per_N": 784.1858,
+        "F_at_1Lsun_N": 4.881496300631318e+20,
+        "t_1ly_at_1Lsun_yr": 278195.34119409934,
+        "mdot_at_1Lsun_Msun_yr": 2.573475107046546e-08
+      },
+      {
+        "u_inf_kms": 325.484,
+        "P_over_F_kW_per_N": 748.8265,
+        "F_at_1Lsun_N": 5.111998497332577e+20,
+        "t_1ly_at_1Lsun_yr": 271851.02592893277,
+        "mdot_at_1Lsun_Msun_yr": 2.4926391943595686e-08
+      },
+      {
+        "u_inf_kms": 351.907,
+        "P_over_F_kW_per_N": 718.0317,
+        "F_at_1Lsun_N": 5.331240981841519e+20,
+        "t_1ly_at_1Lsun_yr": 266202.52963612054,
+        "mdot_at_1Lsun_Msun_yr": 2.4043556632493148e-08
+      },
+      {
+        "u_inf_kms": 380.475,
+        "P_over_F_kW_per_N": 691.6136,
+        "F_at_1Lsun_N": 5.534882273146123e+20,
+        "t_1ly_at_1Lsun_yr": 261259.5299326746,
+        "mdot_at_1Lsun_Msun_yr": 2.3087689858260215e-08
+      },
+      {
+        "u_inf_kms": 411.362,
+        "P_over_F_kW_per_N": 669.4113,
+        "F_at_1Lsun_N": 5.7184576230710175e+20,
+        "t_1ly_at_1Lsun_yr": 257031.8141419573,
+        "mdot_at_1Lsun_Msun_yr": 2.2062396936711472e-08
+      },
+      {
+        "u_inf_kms": 444.757,
+        "P_over_F_kW_per_N": 651.2893,
+        "F_at_1Lsun_N": 5.8775723515735337e+20,
+        "t_1ly_at_1Lsun_yr": 253528.82467880892,
+        "mdot_at_1Lsun_Msun_yr": 2.0973623403587435e-08
+      },
+      {
+        "u_inf_kms": 480.862,
+        "P_over_F_kW_per_N": 637.1373,
+        "F_at_1Lsun_N": 6.008124598938897e+20,
+        "t_1ly_at_1Lsun_yr": 250759.19658591753,
+        "mdot_at_1Lsun_Msun_yr": 1.9829698331791047e-08
+      },
+      {
+        "u_inf_kms": 519.899,
+        "P_over_F_kW_per_N": 626.8689,
+        "F_at_1Lsun_N": 6.106540381578052e+20,
+        "t_1ly_at_1Lsun_yr": 248730.3141423721,
+        "mdot_at_1Lsun_Msun_yr": 1.8641210257704797e-08
+      },
+      {
+        "u_inf_kms": 562.105,
+        "P_over_F_kW_per_N": 620.4215,
+        "F_at_1Lsun_N": 6.169998637882948e+20,
+        "t_1ly_at_1Lsun_yr": 247447.9162452768,
+        "mdot_at_1Lsun_Msun_yr": 1.7420701315605394e-08
+      },
+      {
+        "u_inf_kms": 607.737,
+        "P_over_F_kW_per_N": 617.756,
+        "F_at_1Lsun_N": 6.19662162930773e+20,
+        "t_1ly_at_1Lsun_yr": 246915.77992149047,
+        "mdot_at_1Lsun_Msun_yr": 1.6182187912469236e-08
+      },
+      {
+        "u_inf_kms": 657.074,
+        "P_over_F_kW_per_N": 618.8559,
+        "F_at_1Lsun_N": 6.185607731790502e+20,
+        "t_1ly_at_1Lsun_yr": 247135.5073697595,
+        "mdot_at_1Lsun_Msun_yr": 1.4940541271685875e-08
+      },
+      {
+        "u_inf_kms": 710.415,
+        "P_over_F_kW_per_N": 623.7281,
+        "F_at_1Lsun_N": 6.137289572813009e+20,
+        "t_1ly_at_1Lsun_yr": 248106.4345090016,
+        "mdot_at_1Lsun_Msun_yr": 1.3710783278143627e-08
+      },
+      {
+        "u_inf_kms": 768.087,
+        "P_over_F_kW_per_N": 632.4022,
+        "F_at_1Lsun_N": 6.053109803596639e+20,
+        "t_1ly_at_1Lsun_yr": 249825.66896390886,
+        "mdot_at_1Lsun_Msun_yr": 1.2507367140307292e-08
+      },
+      {
+        "u_inf_kms": 830.441,
+        "P_over_F_kW_per_N": 644.9311,
+        "F_at_1Lsun_N": 5.935517737538712e+20,
+        "t_1ly_at_1Lsun_yr": 252288.2541783077,
+        "mdot_at_1Lsun_Msun_yr": 1.1343514963051455e-08
+      },
+      {
+        "u_inf_kms": 897.857,
+        "P_over_F_kW_per_N": 661.3912,
+        "F_at_1Lsun_N": 5.787800349498124e+20,
+        "t_1ly_at_1Lsun_yr": 255487.44560800513,
+        "mdot_at_1Lsun_Msun_yr": 1.0230674744246412e-08
+      },
+      {
+        "u_inf_kms": 970.746,
+        "P_over_F_kW_per_N": 681.8827,
+        "F_at_1Lsun_N": 5.613868634029064e+20,
+        "t_1ly_at_1Lsun_yr": 259415.0762904193,
+        "mdot_at_1Lsun_Msun_yr": 9.178139973854797e-09
+      },
+      {
+        "u_inf_kms": 1049.552,
+        "P_over_F_kW_per_N": 706.5307,
+        "F_at_1Lsun_N": 5.4180237863969004e+20,
+        "t_1ly_at_1Lsun_yr": 264061.9836319443,
+        "mdot_at_1Lsun_Msun_yr": 8.192850558596013e-09
+      },
+      {
+        "u_inf_kms": 1134.755,
+        "P_over_F_kW_per_N": 735.4853,
+        "F_at_1Lsun_N": 5.20472691251556e+20,
+        "t_1ly_at_1Lsun_yr": 269418.4674352762,
+        "mdot_at_1Lsun_Msun_yr": 7.279369558144882e-09
+      },
+      {
+        "u_inf_kms": 1226.876,
+        "P_over_F_kW_per_N": 768.923,
+        "F_at_1Lsun_N": 4.978391798291914e+20,
+        "t_1ly_at_1Lsun_yr": 275474.7507630989,
+        "mdot_at_1Lsun_Msun_yr": 6.440010688595563e-09
+      },
+      {
+        "u_inf_kms": 1326.474,
+        "P_over_F_kW_per_N": 807.0477,
+        "F_at_1Lsun_N": 4.7432140795064064e+20,
+        "t_1ly_at_1Lsun_yr": 282221.41943348316,
+        "mdot_at_1Lsun_Msun_yr": 5.675079333939597e-09
+      },
+      {
+        "u_inf_kms": 1434.158,
+        "P_over_F_kW_per_N": 850.0917,
+        "F_at_1Lsun_N": 4.503043465817187e+20,
+        "t_1ly_at_1Lsun_yr": 289649.82172913046,
+        "mdot_at_1Lsun_Msun_yr": 4.983185389480655e-09
+      },
+      {
+        "u_inf_kms": 1550.584,
+        "P_over_F_kW_per_N": 898.3175,
+        "F_at_1Lsun_N": 4.261299717398278e+20,
+        "t_1ly_at_1Lsun_yr": 297752.41622920654,
+        "mdot_at_1Lsun_Msun_yr": 4.3615884257822965e-09
+      },
+      {
+        "u_inf_kms": 1676.462,
+        "P_over_F_kW_per_N": 952.0189,
+        "F_at_1Lsun_N": 4.020928591882958e+20,
+        "t_1ly_at_1Lsun_yr": 306523.0616729877,
+        "mdot_at_1Lsun_Msun_yr": 3.806542261352531e-09
+      },
+      {
+        "u_inf_kms": 1812.559,
+        "P_over_F_kW_per_N": 1011.5233,
+        "F_at_1Lsun_N": 3.784391214676331e+20,
+        "t_1ly_at_1Lsun_yr": 315957.2478539107,
+        "mdot_at_1Lsun_Msun_yr": 3.313614758545883e-09
+      },
+      {
+        "u_inf_kms": 1959.703,
+        "P_over_F_kW_per_N": 1077.1935,
+        "F_at_1Lsun_N": 3.553679137393356e+20,
+        "t_1ly_at_1Lsun_yr": 326052.2704284811,
+        "mdot_at_1Lsun_Msun_yr": 2.8779675832870264e-09
+      },
+      {
+        "u_inf_kms": 2118.794,
+        "P_over_F_kW_per_N": 1149.4296,
+        "F_at_1Lsun_N": 3.3303473806975703e+20,
+        "t_1ly_at_1Lsun_yr": 336807.3551587139,
+        "mdot_at_1Lsun_Msun_yr": 2.4945885014930934e-09
+      },
+      {
+        "u_inf_kms": 2290.799,
+        "P_over_F_kW_per_N": 1228.6721,
+        "F_at_1Lsun_N": 3.115558586285805e+20,
+        "t_1ly_at_1Lsun_yr": 348223.73860975826,
+        "mdot_at_1Lsun_Msun_yr": 2.1584748727985306e-09
+      },
+      {
+        "u_inf_kms": 2476.768,
+        "P_over_F_kW_per_N": 1315.404,
+        "F_at_1Lsun_N": 2.9101326423088818e+20,
+        "t_1ly_at_1Lsun_yr": 360304.71290815057,
+        "mdot_at_1Lsun_Msun_yr": 1.8647712045091108e-09
+      },
+      {
+        "u_inf_kms": 2677.833,
+        "P_over_F_kW_per_N": 1410.1538,
+        "F_at_1Lsun_N": 2.7145975004614817e+20,
+        "t_1ly_at_1Lsun_yr": 373055.6420719216,
+        "mdot_at_1Lsun_Msun_yr": 1.608866132678858e-09
+      },
+      {
+        "u_inf_kms": 2895.222,
+        "P_over_F_kW_per_N": 1513.4992,
+        "F_at_1Lsun_N": 2.5292381759307855e+20,
+        "t_1ly_at_1Lsun_yr": 386483.9568795978,
+        "mdot_at_1Lsun_Msun_yr": 1.386455350545621e-09
+      },
+      {
+        "u_inf_kms": 3130.258,
+        "P_over_F_kW_per_N": 1626.0701,
+        "F_at_1Lsun_N": 2.3541420071237406e+20,
+        "t_1ly_at_1Lsun_yr": 400599.13444260426,
+        "mdot_at_1Lsun_Msun_yr": 1.1935771927457649e-09
+      },
+      {
+        "u_inf_kms": 3384.375,
+        "P_over_F_kW_per_N": 1748.5527,
+        "F_at_1Lsun_N": 2.1892391110399938e+20,
+        "t_1ly_at_1Lsun_yr": 415412.6677315348,
+        "mdot_at_1Lsun_Msun_yr": 1.0266271558772958e-09
+      },
+      {
+        "u_inf_kms": 3659.121,
+        "P_over_F_kW_per_N": 1881.6936,
+        "F_at_1Lsun_N": 2.034337606025332e+20,
+        "t_1ly_at_1Lsun_yr": 430938.0293844096,
+        "mdot_at_1Lsun_Msun_yr": 8.823568708642849e-10
+      },
+      {
+        "u_inf_kms": 3956.171,
+        "P_over_F_kW_per_N": 2026.3043,
+        "F_at_1Lsun_N": 1.8891536138658143e+20,
+        "t_1ly_at_1Lsun_yr": 447190.63326024526,
+        "mdot_at_1Lsun_Msun_yr": 7.578621416538663e-10
+      },
+      {
+        "u_inf_kms": 4277.336,
+        "P_over_F_kW_per_N": 2183.2662,
+        "F_at_1Lsun_N": 1.7533363348850344e+20,
+        "t_1ly_at_1Lsun_yr": 464187.7964308242,
+        "mdot_at_1Lsun_Msun_yr": 6.505637603135272e-10
+      },
+      {
+        "u_inf_kms": 4624.574,
+        "P_over_F_kW_per_N": 2353.5363,
+        "F_at_1Lsun_N": 1.626488650812502e+20,
+        "t_1ly_at_1Lsun_yr": 481948.70364319097,
+        "mdot_at_1Lsun_Msun_yr": 5.581839780556452e-10
+      },
+      {
+        "u_inf_kms": 5000.0,
+        "P_over_F_kW_per_N": 2538.1522,
+        "F_at_1Lsun_N": 1.5081837846151686e+20,
+        "t_1ly_at_1Lsun_yr": 500494.37573689147,
+        "mdot_at_1Lsun_Msun_yr": 4.787207930092048e-10
+      }
+    ],
+    "caplan_pareto": [
+      {
+        "dilution_chi": 1.0,
+        "u_exhaust_kms": 21693.594,
+        "P_reactor_Lsun": 2380.793236126674,
+        "P_lift_Lsun": 0.964264945828686,
+        "fuel_consumed_30kyr_Msun": 0.0009212933416167249
+      },
+      {
+        "dilution_chi": 1.1595,
+        "u_exhaust_kms": 20144.689,
+        "P_reactor_Lsun": 2211.0924930109227,
+        "P_lift_Lsun": 1.038406321638113,
+        "fuel_consumed_30kyr_Msun": 0.000992130673376023
+      },
+      {
+        "dilution_chi": 1.3445,
+        "u_exhaust_kms": 18706.181,
+        "P_reactor_Lsun": 2053.5090715530882,
+        "P_lift_Lsun": 1.1182599041460122,
+        "fuel_consumed_30kyr_Msun": 0.0010684256524551854
+      },
+      {
+        "dilution_chi": 1.559,
+        "u_exhaust_kms": 17370.187,
+        "P_reactor_Lsun": 1907.1793868248133,
+        "P_lift_Lsun": 1.2042686644950733,
+        "fuel_consumed_30kyr_Msun": 0.0011506015093844244
+      },
+      {
+        "dilution_chi": 1.8078,
+        "u_exhaust_kms": 16129.386,
+        "P_reactor_Lsun": 1771.3015289375594,
+        "P_lift_Lsun": 1.2969106411213225,
+        "fuel_consumed_30kyr_Msun": 0.0012391149792447499
+      },
+      {
+        "dilution_chi": 2.0962,
+        "u_exhaust_kms": 14976.977,
+        "P_reactor_Lsun": 1645.1308688956537,
+        "P_lift_Lsun": 1.3967018933830369,
+        "fuel_consumed_30kyr_Msun": 0.001334459123671054
+      },
+      {
+        "dilution_chi": 2.4306,
+        "u_exhaust_kms": 13906.645,
+        "P_reactor_Lsun": 1527.9759784877103,
+        "P_lift_Lsun": 1.50419974738499,
+        "fuel_consumed_30kyr_Msun": 0.0014371664320291047
+      },
+      {
+        "dilution_chi": 2.8184,
+        "u_exhaust_kms": 12912.525,
+        "P_reactor_Lsun": 1419.1948418884544,
+        "P_lift_Lsun": 1.6200063730004095,
+        "fuel_consumed_30kyr_Msun": 0.0015478122390307231
+      },
+      {
+        "dilution_chi": 3.268,
+        "u_exhaust_kms": 11989.167,
+        "P_reactor_Lsun": 1318.1913382498647,
+        "P_lift_Lsun": 1.7447727383507567,
+        "fuel_consumed_30kyr_Msun": 0.001667018502985709
+      },
+      {
+        "dilution_chi": 3.7894,
+        "u_exhaust_kms": 11131.513,
+        "P_reactor_Lsun": 1224.4119760560177,
+        "P_lift_Lsun": 1.879202996944274,
+        "fuel_consumed_30kyr_Msun": 0.001795457997431487
+      },
+      {
+        "dilution_chi": 4.394,
+        "u_exhaust_kms": 10334.861,
+        "P_reactor_Lsun": 1137.342861408923,
+        "P_lift_Lsun": 2.0240593737376322,
+        "fuel_consumed_30kyr_Msun": 0.0019338589794517902
+      },
+      {
+        "dilution_chi": 5.095,
+        "u_exhaust_kms": 9594.846,
+        "P_reactor_Lsun": 1056.5068837113383,
+        "P_lift_Lsun": 2.180167630135186,
+        "fuel_consumed_30kyr_Msun": 0.0020830104111331143
+      },
+      {
+        "dilution_chi": 5.9078,
+        "u_exhaust_kms": 8907.412,
+        "P_reactor_Lsun": 981.4611034252284,
+        "P_lift_Lsun": 2.3484232051052754,
+        "fuel_consumed_30kyr_Msun": 0.0022437678270076683
+      },
+      {
+        "dilution_chi": 6.8504,
+        "u_exhaust_kms": 8268.791,
+        "P_reactor_Lsun": 911.7943277190801,
+        "P_lift_Lsun": 2.529798151116528,
+        "fuel_consumed_30kyr_Msun": 0.0024170599608958868
+      },
+      {
+        "dilution_chi": 7.9433,
+        "u_exhaust_kms": 7675.484,
+        "P_reactor_Lsun": 847.1248608817068,
+        "P_lift_Lsun": 2.7253490107100373,
+        "fuel_consumed_30kyr_Msun": 0.002603896271466213
+      },
+      {
+        "dilution_chi": 9.2106,
+        "u_exhaust_kms": 7124.238,
+        "P_reactor_Lsun": 787.0984173825702,
+        "P_lift_Lsun": 2.9362258138398563,
+        "fuel_consumed_30kyr_Msun": 0.002805375538617172
+      },
+      {
+        "dilution_chi": 10.68,
+        "u_exhaust_kms": 6612.033,
+        "P_reactor_Lsun": 731.3861864075428,
+        "P_lift_Lsun": 3.1636824197667117,
+        "fuel_consumed_30kyr_Msun": 0.003022695744493848
+      },
+      {
+        "dilution_chi": 12.3839,
+        "u_exhaust_kms": 6136.06,
+        "P_reactor_Lsun": 679.6830376037641,
+        "P_lift_Lsun": 3.409088483113926,
+        "fuel_consumed_30kyr_Msun": 0.0032571655062872294
+      },
+      {
+        "dilution_chi": 14.3596,
+        "u_exhaust_kms": 5693.711,
+        "P_reactor_Lsun": 631.7058586382545,
+        "P_lift_Lsun": 3.673943395492684,
+        "fuel_consumed_30kyr_Msun": 0.003510217396563434
+      },
+      {
+        "dilution_chi": 16.6505,
+        "u_exhaust_kms": 5282.56,
+        "P_reactor_Lsun": 587.1920160246171,
+        "P_lift_Lsun": 3.959892647017542,
+        "fuel_consumed_30kyr_Msun": 0.0037834235756429154
+      },
+      {
+        "dilution_chi": 19.307,
+        "u_exhaust_kms": 4900.354,
+        "P_reactor_Lsun": 545.8979315155308,
+        "P_lift_Lsun": 4.2687471730794275,
+        "fuel_consumed_30kyr_Msun": 0.004078514276201844
+      },
+      {
+        "dilution_chi": 22.3872,
+        "u_exhaust_kms": 4544.996,
+        "P_reactor_Lsun": 507.59776721496434,
+        "P_lift_Lsun": 4.602506410595072,
+        "fuel_consumed_30kyr_Msun": 0.004397399832040422
+      },
+      {
+        "dilution_chi": 25.9589,
+        "u_exhaust_kms": 4214.537,
+        "P_reactor_Lsun": 472.08221345823955,
+        "P_lift_Lsun": 4.963385998084674,
+        "fuel_consumed_30kyr_Msun": 0.004742197143731384
+      },
+      {
+        "dilution_chi": 30.1003,
+        "u_exhaust_kms": 3907.163,
+        "P_reactor_Lsun": 439.1573744741972,
+        "P_lift_Lsun": 5.353851334335158,
+        "fuel_consumed_30kyr_Msun": 0.005115261741771452
+      },
+      {
+        "dilution_chi": 34.9025,
+        "u_exhaust_kms": 3621.189,
+        "P_reactor_Lsun": 408.643747929033,
+        "P_lift_Lsun": 5.776658588179887,
+        "fuel_consumed_30kyr_Msun": 0.005519226968796935
+      },
+      {
+        "dilution_chi": 40.4709,
+        "u_exhaust_kms": 3355.043,
+        "P_reactor_Lsun": 380.3752957230111,
+        "P_lift_Lsun": 6.234905266235655,
+        "fuel_consumed_30kyr_Msun": 0.005957052293814783
+      },
+      {
+        "dilution_chi": 46.9276,
+        "u_exhaust_kms": 3107.261,
+        "P_reactor_Lsun": 354.1986049669408,
+        "P_lift_Lsun": 6.732093153711112,
+        "fuel_consumed_30kyr_Msun": 0.006432083448110216
+      },
+      {
+        "dilution_chi": 54.4145,
+        "u_exhaust_kms": 2876.482,
+        "P_reactor_Lsun": 329.9721400499312,
+        "P_lift_Lsun": 7.272207431120916,
+        "fuel_consumed_30kyr_Msun": 0.006948128016195331
+      },
+      {
+        "dilution_chi": 63.0957,
+        "u_exhaust_kms": 2661.432,
+        "P_reactor_Lsun": 307.565589342946,
+        "P_lift_Lsun": 7.859817166249101,
+        "fuel_consumed_30kyr_Msun": 0.007509551449438071
+      },
+      {
+        "dilution_chi": 73.162,
+        "u_exhaust_kms": 2460.926,
+        "P_reactor_Lsun": 286.8593137028086,
+        "P_lift_Lsun": 8.500204385199016,
+        "fuel_consumed_30kyr_Msun": 0.008121400385176345
+      },
+      {
+        "dilution_chi": 84.8343,
+        "u_exhaust_kms": 2273.852,
+        "P_reactor_Lsun": 267.7439090827377,
+        "P_lift_Lsun": 9.199531851557337,
+        "fuel_consumed_30kyr_Msun": 0.008789562948953791
+      },
+      {
+        "dilution_chi": 98.3687,
+        "u_exhaust_kms": 2099.171,
+        "P_reactor_Lsun": 250.11990307891867,
+        "P_lift_Lsun": 9.965064029889005,
+        "fuel_consumed_30kyr_Msun": 0.009520979870974326
+      },
+      {
+        "dilution_chi": 114.0625,
+        "u_exhaust_kms": 1935.907,
+        "P_reactor_Lsun": 233.89761656823347,
+        "P_lift_Lsun": 10.805462301243058,
+        "fuel_consumed_30kyr_Msun": 0.010323926545593201
+      },
+      {
+        "dilution_chi": 132.26,
+        "u_exhaust_kms": 1783.142,
+        "P_reactor_Lsun": 218.99723912427297,
+        "P_lift_Lsun": 11.731185717394402,
+        "fuel_consumed_30kyr_Msun": 0.011208395926304718
+      },
+      {
+        "dilution_chi": 153.3608,
+        "u_exhaust_kms": 1640.008,
+        "P_reactor_Lsun": 205.34919482413795,
+        "P_lift_Lsun": 12.755044820512586,
+        "fuel_consumed_30kyr_Msun": 0.012186627664933157
+      },
+      {
+        "dilution_chi": 177.8279,
+        "u_exhaust_kms": 1505.679,
+        "P_reactor_Lsun": 192.8949209025747,
+        "P_lift_Lsun": 13.892982588431941,
+        "fuel_consumed_30kyr_Msun": 0.013273854254775983
+      },
+      {
+        "dilution_chi": 206.1986,
+        "u_exhaust_kms": 1379.367,
+        "P_reactor_Lsun": 181.5882594846964,
+        "P_lift_Lsun": 15.16520129361988,
+        "fuel_consumed_30kyr_Msun": 0.014489377672110846
+      },
+      {
+        "dilution_chi": 239.0955,
+        "u_exhaust_kms": 1260.308,
+        "P_reactor_Lsun": 171.39779949072013,
+        "P_lift_Lsun": 16.597832192133595,
+        "fuel_consumed_30kyr_Msun": 0.015858164656958433
+      },
+      {
+        "dilution_chi": 277.2408,
+        "u_exhaust_kms": 1147.754,
+        "P_reactor_Lsun": 162.31075685690297,
+        "P_lift_Lsun": 18.22548712090725,
+        "fuel_consumed_30kyr_Msun": 0.017413284600720478
+      },
+      {
+        "dilution_chi": 321.4718,
+        "u_exhaust_kms": 1040.958,
+        "P_reactor_Lsun": 154.33946434398834,
+        "P_lift_Lsun": 20.095302345102937,
+        "fuel_consumed_30kyr_Msun": 0.01919977318309306
+      },
+      {
+        "dilution_chi": 372.7594,
+        "u_exhaust_kms": 939.154,
+        "P_reactor_Lsun": 147.53252580310527,
+        "P_lift_Lsun": 22.273632415234243,
+        "fuel_consumed_30kyr_Msun": 0.021281027923439097
+      },
+      {
+        "dilution_chi": 432.2294,
+        "u_exhaust_kms": 841.524,
+        "P_reactor_Lsun": 141.9948318702823,
+        "P_lift_Lsun": 24.857733208596752,
+        "fuel_consumed_30kyr_Msun": 0.02374997057793474
+      },
+      {
+        "dilution_chi": 501.1872,
+        "u_exhaust_kms": 747.15,
+        "P_reactor_Lsun": 137.9256999904125,
+        "P_lift_Lsun": 27.9975414144726,
+        "fuel_consumed_30kyr_Msun": 0.026749856041510332
+      },
+      {
+        "dilution_chi": 581.1466,
+        "u_exhaust_kms": 654.93,
+        "P_reactor_Lsun": 135.69769064122858,
+        "P_lift_Lsun": 31.939849837400338,
+        "fuel_consumed_30kyr_Msun": 0.03051647901827063
+      },
+      {
+        "dilution_chi": 673.8627,
+        "u_exhaust_kms": 563.404,
+        "P_reactor_Lsun": 136.0385598902169,
+        "P_lift_Lsun": 37.12856406861968,
+        "fuel_consumed_30kyr_Msun": 0.03547396284411491
+      },
+      {
+        "dilution_chi": 781.3707,
+        "u_exhaust_kms": 470.379,
+        "P_reactor_Lsun": 140.52319060034182,
+        "P_lift_Lsun": 44.47130191835221,
+        "fuel_consumed_30kyr_Msun": 0.04248947815394713
+      },
+      {
+        "dilution_chi": 906.0306,
+        "u_exhaust_kms": 371.915,
+        "P_reactor_Lsun": 153.27331557753922,
+        "P_lift_Lsun": 56.2450242315769,
+        "fuel_consumed_30kyr_Msun": 0.05373851507076282
+      },
+      {
+        "dilution_chi": 1050.5787,
+        "u_exhaust_kms": 258.45,
+        "P_reactor_Lsun": 190.21680169015391,
+        "P_lift_Lsun": 80.93793979189638,
+        "fuel_consumed_30kyr_Msun": 0.07733101295139
+      },
+      {
+        "dilution_chi": 1218.1879,
+        "u_exhaust_kms": 71.502,
+        "P_reactor_Lsun": 592.9555717601828,
+        "P_lift_Lsun": 292.5574345642756,
+        "fuel_consumed_30kyr_Msun": 0.2795198743566309
+      }
+    ]
+  },
+  "stark_tolley_1Lsun": {
+    "a_star_m_s2": 3.116780106412372e-10,
+    "r_saddle_AU": 4361.916397901103,
+    "r_crit_displaced_circle_AU": 2518.3536065108447,
+    "a_crit_zero_velocity_AU": 1090.4790994752757,
+    "planets": [
+      {
+        "body": "Mercury",
+        "a_AU": 0.3871,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 7.875745390518782e-09,
+        "z_eq_km": -0.45607918408507925,
+        "t_Stark_emax_yr": 5096828.577294205,
+        "omega_GR_over_omega_Stark": 6.4753015949807855
+      },
+      {
+        "body": "Venus",
+        "a_AU": 0.7233,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 2.749680635931141e-08,
+        "z_eq_km": -2.9752682814822395,
+        "t_Stark_emax_yr": 3728656.5353203784,
+        "omega_GR_over_omega_Stark": 0.9925996544662449
+      },
+      {
+        "body": "Earth",
+        "a_AU": 1.0,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 5.255878596303229e-08,
+        "z_eq_km": -7.86268246664668,
+        "t_Stark_emax_yr": 3171112.231470464,
+        "omega_GR_over_omega_Stark": 0.3756034000700486
+      },
+      {
+        "body": "Mars",
+        "a_AU": 1.5237,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 1.220237198432818e-07,
+        "z_eq_km": -27.81436437649617,
+        "t_Stark_emax_yr": 2568986.836837137,
+        "omega_GR_over_omega_Stark": 0.10617716184948016
+      },
+      {
+        "body": "Jupiter",
+        "a_AU": 5.2026,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 1.4226111173102268e-06,
+        "z_eq_km": -1107.2152196598986,
+        "t_Stark_emax_yr": 1390277.1805070664,
+        "omega_GR_over_omega_Stark": 0.0026672775226579647
+      },
+      {
+        "body": "Saturn",
+        "a_AU": 9.5549,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 4.798412915508183e-06,
+        "z_eq_km": -6858.816367828307,
+        "t_Stark_emax_yr": 1025884.6690099117,
+        "omega_GR_over_omega_Stark": 0.00043057724682585876
+      },
+      {
+        "body": "Uranus",
+        "a_AU": 19.2184,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 1.941242458752484e-05,
+        "z_eq_km": -55811.33641748128,
+        "t_Stark_emax_yr": 723357.516507316,
+        "omega_GR_over_omega_Stark": 5.291488177334934e-05
+      },
+      {
+        "body": "Neptune",
+        "a_AU": 30.1104,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 4.7651697359840895e-05,
+        "z_eq_km": -214644.77041580438,
+        "t_Stark_emax_yr": 577900.8727212076,
+        "omega_GR_over_omega_Stark": 1.3758780437197179e-05
+      },
+      {
+        "body": "Kuiper_50AU",
+        "a_AU": 50.0,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 0.00013139696490758072,
+        "z_eq_km": -982835.3083308348,
+        "t_Stark_emax_yr": 448462.992555274,
+        "omega_GR_over_omega_Stark": 3.0048272005603885e-06
+      },
+      {
+        "body": "Inner_Oort_2000AU",
+        "a_AU": 2000.0,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 0.21023514385212913,
+        "z_eq_km": -62901459733.17344,
+        "t_Stark_emax_yr": 70908.22513849006,
+        "omega_GR_over_omega_Stark": 4.695042500875607e-11
+      }
+    ]
+  },
+  "stark_caplan_30kyr": {
+    "a_star_m_s2": 2.1110777189083523e-08,
+    "r_saddle_AU": 530.002975819433,
+    "r_crit_displaced_circle_AU": 305.9973607606524,
+    "a_crit_zero_velocity_AU": 132.50074395485825,
+    "planets": [
+      {
+        "body": "Mercury",
+        "a_AU": 0.3871,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 5.334450954532491e-07,
+        "z_eq_km": -30.891451135710113,
+        "t_Stark_emax_yr": 75249.21405413354,
+        "omega_GR_over_omega_Stark": 0.09560089149485537
+      },
+      {
+        "body": "Venus",
+        "a_AU": 0.7233,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 1.862431524343144e-06,
+        "z_eq_km": -201.5228011719373,
+        "t_Stark_emax_yr": 55049.619485068106,
+        "omega_GR_over_omega_Stark": 0.014654670592951738
+      },
+      {
+        "body": "Earth",
+        "a_AU": 1.0,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 3.559945783507587e-06,
+        "z_eq_km": -532.5603090201782,
+        "t_Stark_emax_yr": 46818.07509843348,
+        "omega_GR_over_omega_Stark": 0.005545381843376829
+      },
+      {
+        "body": "Mars",
+        "a_AU": 1.5237,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 8.264989744046598e-06,
+        "z_eq_km": -1883.9405699495444,
+        "t_Stark_emax_yr": 37928.33866310557,
+        "omega_GR_over_omega_Stark": 0.0015675920542561187
+      },
+      {
+        "body": "Jupiter",
+        "a_AU": 5.2026,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 9.635721898526472e-05,
+        "z_eq_km": -74994.61946164553,
+        "t_Stark_emax_yr": 20525.9532597607,
+        "omega_GR_over_omega_Stark": 3.9379495347049915e-05
+      },
+      {
+        "body": "Saturn",
+        "a_AU": 9.5549,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 0.0003250092161205274,
+        "z_eq_km": -464565.7992495705,
+        "t_Stark_emax_yr": 15146.088176691825,
+        "omega_GR_over_omega_Stark": 6.3570118009421665e-06
+      },
+      {
+        "body": "Uranus",
+        "a_AU": 19.2184,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 0.0013148549341802764,
+        "z_eq_km": -3780249.640680116,
+        "t_Stark_emax_yr": 10679.59884697991,
+        "omega_GR_over_omega_Stark": 7.81231545229992e-07
+      },
+      {
+        "body": "Neptune",
+        "a_AU": 30.1104,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 0.003227575675215582,
+        "z_eq_km": -14538458.820779277,
+        "t_Stark_emax_yr": 8532.087319396329,
+        "omega_GR_over_omega_Stark": 2.0313365429922176e-07
+      },
+      {
+        "body": "Kuiper_50AU",
+        "a_AU": 50.0,
+        "bound_displaced_circle": true,
+        "u_ratio_a2_rsad2": 0.008899864458768968,
+        "z_eq_km": -66570038.627522275,
+        "t_Stark_emax_yr": 6621.075676840671,
+        "omega_GR_over_omega_Stark": 4.436305474701463e-08
+      },
+      {
+        "body": "Inner_Oort_2000AU",
+        "a_AU": 2000.0,
+        "bound_displaced_circle": false,
+        "u_ratio_a2_rsad2": 14.239783134030347,
+        "z_eq_km": null,
+        "t_Stark_emax_yr": 1046.8839849578744,
+        "omega_GR_over_omega_Stark": 6.931727304221036e-13
+      }
+    ]
+  },
+  "formation_control_10k_orbits": {
+    "n_inner_orbits": 10000,
+    "sim_duration_yr": 2549.4729095636794,
+    "a_sim_m_s2": 2e-06,
+    "theta_gap_deg": 18.0,
+    "max_sky_coverage_outside_dual_18deg_cones": 0.9510565162951535,
+    "collector_areal_density_kg_m2": 0.05,
+    "beta_rad": 0.015312979304025885,
+    "swarm_mass_at_1AU_kg": 1.1249175166392205e+22,
+    "swarm_mass_at_0p3AU_kg": 1.0124257649752985e+21,
+    "thrust_per_swarm_mass_tolley_1AU_N_kg": 0.055092365793242816,
+    "thrust_per_swarm_mass_tolley_0p3AU_N_kg": 0.6121373977026979,
+    "thrust_per_swarm_mass_caplan_1AU_N_kg": 3.7315518559933882,
+    "rings": [
+      {
+        "ring_id": 1,
+        "r_AU": 0.4,
+        "inc_deg": 20.0,
+        "uncontrolled_max_ecc": 0.02215560089386677,
+        "uncontrolled_min_plume_deg": 69.99371754018104,
+        "uncontrolled_enters_18deg_plume": false,
+        "controlled_max_ecc": 0.009826655262218126,
+        "controlled_max_radial_err_frac": 0.009906016690962225,
+        "controlled_min_plume_deg": 70.00000016250274,
+        "controlled_enters_18deg_plume": false,
+        "dv_ratio_to_astar_dt": 36.65932012656555,
+        "dv_per_yr_tolley_1Lsun_m_s": 0.36057410707659493,
+        "dv_per_yr_caplan_30kyr_m_s": 24.422639309671013,
+        "sail_pitch_angle_tolley_urad": 0.5491684921088006,
+        "sail_pitch_angle_caplan_urad": 37.19663652986617
+      },
+      {
+        "ring_id": 2,
+        "r_AU": 0.55,
+        "inc_deg": 35.0,
+        "uncontrolled_max_ecc": 0.05201210918177886,
+        "uncontrolled_min_plume_deg": 54.994574524559134,
+        "uncontrolled_enters_18deg_plume": false,
+        "controlled_max_ecc": 0.0035625436800225843,
+        "controlled_max_radial_err_frac": 0.003503669432664259,
+        "controlled_min_plume_deg": 55.00000005793167,
+        "controlled_enters_18deg_plume": false,
+        "dv_ratio_to_astar_dt": 7.421383833345537,
+        "dv_per_yr_tolley_1Lsun_m_s": 0.07299532123734297,
+        "dv_per_yr_caplan_30kyr_m_s": 4.944166447022491,
+        "sail_pitch_angle_tolley_urad": 1.0382716803932015,
+        "sail_pitch_angle_caplan_urad": 70.32489093927825
+      },
+      {
+        "ring_id": 3,
+        "r_AU": 0.7,
+        "inc_deg": 50.0,
+        "uncontrolled_max_ecc": 0.19882808505147667,
+        "uncontrolled_min_plume_deg": 39.99442776371203,
+        "uncontrolled_enters_18deg_plume": false,
+        "controlled_max_ecc": 0.0019016283844498336,
+        "controlled_max_radial_err_frac": 0.001898401363709145,
+        "controlled_min_plume_deg": 40.00000006244356,
+        "controlled_enters_18deg_plume": false,
+        "dv_ratio_to_astar_dt": 2.3513248905412008,
+        "dv_per_yr_tolley_1Lsun_m_s": 0.023127184844856943,
+        "dv_per_yr_caplan_30kyr_m_s": 1.5664654855376168,
+        "sail_pitch_angle_tolley_urad": 1.681828507083202,
+        "sail_pitch_angle_caplan_urad": 113.91469937271518
+      },
+      {
+        "ring_id": 4,
+        "r_AU": 0.85,
+        "inc_deg": 62.0,
+        "uncontrolled_max_ecc": 0.43017641244830584,
+        "uncontrolled_min_plume_deg": 28.01790245395005,
+        "uncontrolled_enters_18deg_plume": false,
+        "controlled_max_ecc": 0.001073834507186926,
+        "controlled_max_radial_err_frac": 0.0010745966038311504,
+        "controlled_min_plume_deg": 28.000008987267396,
+        "controlled_enters_18deg_plume": false,
+        "dv_ratio_to_astar_dt": 1.2182488604894084,
+        "dv_per_yr_tolley_1Lsun_m_s": 0.011982464310616798,
+        "dv_per_yr_caplan_30kyr_m_s": 0.8116040452040417,
+        "sail_pitch_angle_tolley_urad": 2.4798389721788032,
+        "sail_pitch_angle_caplan_urad": 167.96606183017695
+      },
+      {
+        "ring_id": 5,
+        "r_AU": 1.0,
+        "inc_deg": 70.0,
+        "uncontrolled_max_ecc": 0.6091426876988676,
+        "uncontrolled_min_plume_deg": 19.99797175552144,
+        "uncontrolled_enters_18deg_plume": false,
+        "controlled_max_ecc": 0.0006586206816126438,
+        "controlled_max_radial_err_frac": 0.000657604253363255,
+        "controlled_min_plume_deg": 20.000000039350343,
+        "controlled_enters_18deg_plume": false,
+        "dv_ratio_to_astar_dt": 1.0375235946954462,
+        "dv_per_yr_tolley_1Lsun_m_s": 0.010204884936126002,
+        "dv_per_yr_caplan_30kyr_m_s": 0.6912038859705413,
+        "sail_pitch_angle_tolley_urad": 3.432303075680004,
+        "sail_pitch_angle_caplan_urad": 232.4789783116636
+      },
+      {
+        "ring_id": 6,
+        "r_AU": 1.15,
+        "inc_deg": 72.0,
+        "uncontrolled_max_ecc": 0.7160037926250163,
+        "uncontrolled_min_plume_deg": 17.992737525454473,
+        "uncontrolled_enters_18deg_plume": true,
+        "controlled_max_ecc": 0.0004329820773841097,
+        "controlled_max_radial_err_frac": 0.000431853269655598,
+        "controlled_min_plume_deg": 18.00000488116828,
+        "controlled_enters_18deg_plume": false,
+        "dv_ratio_to_astar_dt": 1.008926175982324,
+        "dv_per_yr_tolley_1Lsun_m_s": 0.009923606159498959,
+        "dv_per_yr_caplan_30kyr_m_s": 0.6721521294184033,
+        "sail_pitch_angle_tolley_urad": 4.539220817586805,
+        "sail_pitch_angle_caplan_urad": 307.4534488171751
+      }
+    ]
+  }
+}

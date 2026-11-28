@@ -1,0 +1,14 @@
+metric,value
+rho_c_kg_m3,3.043538e+10
+cs_c_m_s,4.367376e+06
+r_s_m,1.393148e-06
+R_Bondi_m,6.564437e-03
+tau_Bondi_es,3.995823e+06
+tdiff_over_tff,3.705836e+04
+Mdot_Bondi_kg_s,4.498670e+12
+t_Bondi_runaway_days,2.413265e+03
+L_Edd_es_W,1.179259e+22
+T_Fermi_K,1.003684e+10
+T_ign_C12_K,6.000000e+08
+L_cond_sink_at_RB_W,1.979788e+21
+M_BH_Edd_ignites_C12_kg,1.574752e+20
