@@ -47,6 +47,20 @@ Orion's Arm describes stars and substellar bodies as managed hardware: starboost
 
 ---
 
+## State after the second wave (2026-11-28)
+
+The numbers in sections 2 to 6 come from four GPT-6.2 Astra leads (merged in 3613a61, 7078af1, f5a1896 and 62a2452), briefed and integrated by a Gemini supervising session. Unless noted, they are reported by the session and were not re-derived during integration. Spot checks that do match a committed file: the halo flyby survival (`hypernode/flyby_halo8.csv`: 10,000 histories, 0 lost, lower 95% bound 0.99963), the single-pass pp ceiling (`dwiz/weak_bound.csv`, all-spin row: 6.02e-9 per baryon, pep 2.46e-6), and the ring controller power (`structures/ring_control.json`: 7.12e27 W). The four branches were merged without a combined build or test run.
+
+Unfinished at harvest time:
+- **Solar Bode/step plant (5a).** Six matched-mesh cases reached max age and their raw MESA histories are in [`plant_and_lifting/plant/runs_matched/`](plant_and_lifting/plant/runs_matched/) (prep, prep_heat, seed_452, flat_100, flat_10000000, lift_100). The rest of the sweep was still running on persvati, and no transfer function has been extracted yet. `response.md` describes the method and links `bode_heat.csv`, `bode_lift.csv`, `plant_models.csv`, `step_response.csv` and `feedback_summary.csv`, none of which exist yet.
+- **Fusion-funded sub-tau_KH stripping (5b).** The MESA sweep (`plant_and_lifting/fast/`) was on its first case (tau = 1e5 yr, no back-heating). There are no results yet.
+- **Jovian Bondi stellification matrix (5c).** The MESA matrix (`stellification/mesa_jupiter/matrix/run_matrix.py`: Jupiter and brown-dwarf hosts by seed mass by accretion closure, plus one spinning case) was on its first case, `jupiter_ceres_bellinger`. Section 3's MESA numbers are for the solar Bellinger comparison and the cooling hosts, not for a stellified Jupiter.
+- **GYRE natural twins.** Refined-grid comparisons for kept, progenitor and mass_twin are in [`plant_and_lifting/seismic/refined/`](plant_and_lifting/seismic/refined/). The hr_twin model was still evolving.
+
+Also added during integration: `plant_and_lifting/plant/warmup.csv`, `hypernode/storage_tracks.csv` and `stellification/results/first_return.csv` (outputs of the committed scripts, left on persvati), plus the two wave-1 Astra reports in `reviews/00-gpt-6.2-astra-wave1-*.md`.
+
+---
+
 ## Relation to Sister Repositories
 
 `starkeeper` is an astrophysics and continuum-mechanics repository and stands apart from the distributed capability-OS repositories in [whatember](https://github.com/emberian/whatember), intersecting mathematically with **[obend](https://github.com/emberian/obend)** and **[spice-smt-bench](https://github.com/emberian/spice-smt-bench)** where interval/Taylor-model flowpipe enclosures (`taylor-model@1`) and polynomial Lyapunov/CBF certificates (`sos-lyapunov-cbf@1`) apply to long-horizon secular orbit bounds (`hypernode/secular_bounds.csv`) and non-minimum-phase stellar control plants.
