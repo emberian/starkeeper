@@ -1,5 +1,12 @@
 ! Inner boundary of Bellinger et al. (2023), ApJ 959, 113, eqs. 1--4.
 ! The guarded trial-step update uses MESA r26.04.1 photo/retry state.
+! x_integer_ctrl(1): 0 disables accretion; 1 Eddington, 2 min(Edd,conv),
+! 3 photon trapping with the unregulated Bondi rate as the supply ceiling.
+! x_ctrl(1:4): added seed (kg), epsilon, eta, max fractional step growth.
+! Zero selects defaults of 0.08, 0.1 and 0.03 for the last three fields.
+! x_logical_ctrl(1): coherent thin-disc efficiency from an initially
+! nonrotating seed. x_logical_ctrl(2): use effective transport opacity
+! for the accretion closure (published solar model); default uses photons.
 module run_star_extras
    use const_def, only: dp, pi, Msun, clight, standard_cgrav, convective_mixing
    use star_def
@@ -87,6 +94,18 @@ contains
          log10(s%rho(k)),log10(s%T(k)),fl,fh,f2,kap,dr,dt,ierr)
    end subroutine
 
+   subroutine stop_before_solve(s,code,reason)
+      type(star_info), pointer :: s
+      integer, intent(in) :: code
+      character(len=*), intent(in) :: reason
+      ! A normal termination would ask MESA to write this trial as a
+      ! finished model even though its structural equations were not solved.
+      s%result_reason=forced_stop
+      s%termination_code=code
+      termination_code_str(code)=reason
+      write(*,'(a,i0,a,es16.8)') 'Rejected boundary before solving model ',s%model_number,', trial dt (s) ',s%dt
+   end subroutine
+
    subroutine update_boundary(id,dt,res)
       integer, intent(in) :: id
       real(dp), intent(in) :: dt
@@ -113,8 +132,7 @@ contains
       call photon_opacity(s,k,d(krad),ierr)
       if (ierr/=0 .or. .not.(min(d(cs),d(rho),d(g1),d(krad),d(keff),old_bh)>0d0)) then
          res=terminate
-         s%termination_code=t_xtra1
-         termination_code_str(t_xtra1)='invalid Bondi boundary thermodynamic state'
+         call stop_before_solve(s,t_xtra1,'invalid Bondi boundary thermodynamic state')
          return
       end if
       kappa=d(krad)
@@ -157,8 +175,7 @@ contains
       d(tdyn)=sqrt(s%r(1)**3/(standard_cgrav*s%mstar))
       if (d(gas_growth_time)<=d(tdyn) .and. .not.(s%v_flag .or. s%u_flag)) then
          res=terminate
-         s%termination_code=t_xtra2
-         termination_code_str(t_xtra2)='BH growth faster than host dynamical time'
+         call stop_before_solve(s,t_xtra2,'BH growth faster than host dynamical time')
          return
       end if
       frac=0.03d0
@@ -178,16 +195,13 @@ contains
       gas_mass=d(initial_mass)-d(mrad)-d(mb)-d(cav)
       res=terminate
       if (gas_mass<=0) then
-         s%termination_code=t_xtra3
-         termination_code_str(t_xtra3)='resolved gas exhausted'
+         call stop_before_solve(s,t_xtra3,'resolved gas exhausted')
          return
       else if (d(rb)>=s%r(1)) then
-         s%termination_code=t_xtra4
-         termination_code_str(t_xtra4)='Bondi radius reaches photosphere'
+         call stop_before_solve(s,t_xtra4,'Bondi radius reaches photosphere')
          return
       else if (d(cav)>=d(mb)) then
-         s%termination_code=t_xtra5
-         termination_code_str(t_xtra5)='Bondi cavity gas self-gravity'
+         call stop_before_solve(s,t_xtra5,'Bondi cavity gas self-gravity')
          return
       end if
       s%M_center=d(mb)+d(cav)
@@ -201,6 +215,9 @@ contains
       call star_set_dm_bar(id,ierr)
       if (ierr/=0) return
       ! Fixed fractional envelope mass, as in the MESA core relaxation.
+      ! This depletes all shells proportionally; it does not advect a
+      ! composition gradient into the hole. The moving Bondi surface is
+      ! permeable: no material piston or additional P*dV source is imposed.
       ! Preserve each shell's density in the geometrical Newton predictor.
       radius_cube=s%R_center**3
       do k=s%nz,1,-1
