@@ -66,10 +66,26 @@ At $R/t=100$ and $\nu=0.30$, changing the initial polar dimple from $0.001t$ to 
 
 Wind redirected toward $-\hat z$ gains negative axial momentum. **The deflectors receive positive axial momentum.** A displaced belt above the equator pulls the star toward $+\hat z$ gravitationally. In the accelerating frame its gravity, orbital centripetal acceleration, radiation pressure, wind reaction and inertial force must all balance. Outgoing ions also exchange gravitational momentum with the star as they escape. The solver follows this exchange to the hyperbolic asymptote and accounts for the axial momentum of escaping light. [Force balance and streamlines](structures/swarm_balance.md) · [Tolley's proposal and source verification](sources/VERIFICATION.md)
 
-The solar wind's entire natural momentum flux is only $5.04\times10^{14}$ N. Even perfect collimation would take **274 million years** to move a solar mass one light-year from rest. The modeled three-belt orbital engine uses lifted wind, has $7.78\times10^{17}$ kg in orbit and delivers **0.00326 N per kg of collimator** through the wind. At $3\times10^{-10}$ and $2\times10^{-8}\ {\rm m\,s^{-2}}$ it supplies respectively $4.25\times10^{-6}$ and $6.38\times10^{-8}$ of the required stellar thrust. A direct nozzle supplies the balance. The minimum lift powers are **0.964 and 64.2 solar luminosities**, with travel times of **252,000 and 30,800 years** from rest over one light-year at fixed acceleration. A nozzle/power plant rated at an assumed 1 kW/kg reduces the lower-acceleration all-hardware figure to **0.00162 N/kg**. [Technology comparison](structures/swarm_balance_technologies.csv) · [Mission budgets](structures/swarm_balance.json)
+The solar wind's entire natural momentum flux is only $5.04\times10^{14}$ N. Even perfect collimation would take **274 million years** to move a solar mass one light-year from rest. The modeled three-belt orbital engine uses lifted wind, has $7.78\times10^{17}$ kg in orbit and delivers **0.00326 N per kg of collimator** through the wind. The example statites deliver **0.00561 N/kg**. At $3\times10^{-10}$ and $2\times10^{-8}\ {\rm m\,s^{-2}}$ the orbital belts supply respectively $4.25\times10^{-6}$ and $6.38\times10^{-8}$ of the required stellar thrust. A direct nozzle supplies the balance. The minimum lift powers are **0.964 and 64.2 solar luminosities**, with travel times of **252,000 and 30,800 years** from rest over one light-year at fixed acceleration. A nozzle/power plant rated at an assumed 1 kW/kg reduces the lower-acceleration all-hardware figure to **0.00162 N/kg**. [Technology comparison](structures/swarm_balance_technologies.csv) · [Mission budgets](structures/swarm_balance.json)
 
 The nozzle fraction depends on the architecture. A force-balanced belt covering 32.5% of the sky can supply the whole thrust by redirecting an isotropically lifted flow. For the two accelerations, this takes $1.03\times10^{23}$ or $6.89\times10^{24}$ kg in orbit and **2.01 or 134 solar luminosities**. These are continuum equilibrium designs. The orbit and plume-clearance calculation below uses the sparse three-belt design. All of the collimation results assume an accepted, angularly bounded ion beam. A $10^5$ K unconditioned flow puts only 30% of ions inside the nominal 3° fan at 618 km/s. [Magnetic and electrostatic deflector requirements](structures/swarm_balance.md)
 
 ## What a distant observer could measure
 
 Daidarabotchi's quoted size and power give a redshifted thermodynamic excess of **8.61 mK**, equivalent to just **5.33 nJy** over its unresolved disk in a 20%-wide 100 GHz band. Its optical shadow depends on illumination behind the shell. For Argus, a one-metre fringe at M31 requires a **1.27-light-year** projected baseline at 500 nm. On the full 1,000-light-year aperture the open-loop centre-to-edge focus tolerance at M31 is **2.59 m in target range**. Recording both optical polarizations across 450–550 nm would consume **$3.06\times10^{25}$ bytes per year** across 8,000 stations. [Band contrasts, geometry, photon and correlation budgets](structures/optics.md)
+
+## Reproducing the calculations
+
+From the repository root, these commands write to a fresh output directory. The reference runs used NumPy 2.5.5, SciPy 1.18.1, scikit-fem 12.0.2, REBOUND 5.2.3 and Astropy 8.0.3. The orbital calculation uses a C compiler for the REBOUND force callback. Matplotlib 3.11.2 renders the shell figure from the saved continuation paths.
+
+```sh
+mkdir -p structures/run
+python structures/rogue_ring.py --json structures/run/ring_solid.json
+python structures/rogue_ring.py --fluid --json structures/run/ring_control.json
+python structures/ring_vertical.py > structures/run/ring_vertical.json
+python structures/ring_global_control.py --solid structures/run/ring_solid.json --control structures/run/ring_control.json > structures/run/ring_global_control.json
+python structures/shellworld_fem.py --survey structures/run
+python structures/shell_design.py --data structures/run --out structures/run
+python structures/swarm_engine.py --output structures/run --formation 2010
+python structures/optics_and_dysons.py > structures/run/optics.json
+```
