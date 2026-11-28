@@ -1,0 +1,122 @@
+{
+  "megadyson": {
+    "z": 0.69,
+    "diameter_ly": 282.6,
+    "cmb_source_K": 4.606095,
+    "shell_K": 4.620638043937065,
+    "diameter_from_4p620K_ly": 289.0409760273722,
+    "excess_observer_mK": 8.605351442050768,
+    "angular_diameter_arcsec": 0.01184753548550844,
+    "diameter_if_at_1kpc_deg": 4.961322195728539,
+    "luminosity_distance_Gly": 14.052146917138044,
+    "angular_diameter_distance_Gly": 4.920047238240273,
+    "comoving_distance_Gly": 8.314879832626064,
+    "lookback_Gyr": 6.432044553492956,
+    "bolometric_excess_W_m2": 3.274771201326531e-23,
+    "centermonochromatic_100GHz_MJy_sr": 2.0564825275798464,
+    "microwave_bands": [
+      {
+        "center_GHz": 30,
+        "mean_MJy_sr": 0.23319485544552726,
+        "disk_nJy": 0.604247158066647
+      },
+      {
+        "center_GHz": 100,
+        "mean_MJy_sr": 2.055919796432333,
+        "disk_nJy": 5.3272345645609045
+      },
+      {
+        "center_GHz": 150,
+        "mean_MJy_sr": 3.423712942922915,
+        "disk_nJy": 8.87141704667845
+      },
+      {
+        "center_GHz": 217,
+        "mean_MJy_sr": 4.151919895504726,
+        "disk_nJy": 10.758323945809071
+      },
+      {
+        "center_GHz": 353,
+        "mean_MJy_sr": 2.574501230234412,
+        "disk_nJy": 6.670966427780461
+      },
+      {
+        "center_GHz": 545,
+        "mean_MJy_sr": 0.5200029141653616,
+        "disk_nJy": 1.3474151583253589
+      },
+      {
+        "center_GHz": 857,
+        "mean_MJy_sr": 0.015228961643034248,
+        "disk_nJy": 0.0394608053232073
+      }
+    ],
+    "optical_mean_Jy_sr": -1656.6793393742548,
+    "optical_disk_nJy": -0.0042927352781093435
+  },
+  "argus": {
+    "effective_m2": 1e+27,
+    "geometric_m2": 5.624587583196101e+28,
+    "implied_efficiency": 0.017779081314114105,
+    "fraunhofer_scale_one_element_m": 1.7903618334379135e+31,
+    "focus": [
+      {
+        "case": "20 AU at 1000 ly",
+        "baseline_m": 2991957414000.0,
+        "range_m": 9.4607304725808e+18,
+        "center_edge_path_m": 118275.87194685638,
+        "center_edge_delay_s": 0.0003945258420972564,
+        "range_tolerance_m": 3999433.8307798766,
+        "angle_tolerance_rad": 1.6711467805671113e-20,
+        "fringe_spacing_on_target_m": 1.581026927106657
+      },
+      {
+        "case": "one-metre fringe at M31",
+        "baseline_m": 1.203414256781633e+16,
+        "range_m": 2.4068285135632663e+22,
+        "center_edge_path_m": 752133910.4885088,
+        "center_edge_delay_s": 2.5088486731994735,
+        "range_tolerance_m": 1600000.0000000752,
+        "angle_tolerance_rad": 4.1548452428773916e-24,
+        "fringe_spacing_on_target_m": 1.0
+      },
+      {
+        "case": "1000 ly at M31",
+        "baseline_m": 9.4607304725808e+18,
+        "range_m": 2.4068285135632663e+22,
+        "center_edge_path_m": 464851461716523.8,
+        "center_edge_delay_s": 1550577.572290107,
+        "range_tolerance_m": 2.5888146626030695,
+        "angle_tolerance_rad": 5.285004170123077e-27,
+        "fringe_spacing_on_target_m": 0.0012720098730952987
+      }
+    ],
+    "OPD_tolerance_m": 5e-08,
+    "clock_tolerance_s": 1.6678204759907602e-16,
+    "m31_1m2_photons_s": 103.73238586024829,
+    "m31_1m2_counts_3yr": 9820635420.070114,
+    "m31_10km_square_counts_10s": 103732385860.24829,
+    "one_element_continent_SNR10_source_only_s": 1.191611440992886e-15,
+    "one_element_rayleigh_pixel_SNR10_source_only_s": 0.00032028490413863527,
+    "baselines": 31996000,
+    "max_geometric_delay_year": 1000.0,
+    "recording": [
+      {
+        "band": "radio",
+        "bandwidth_Hz": 8000000000.0,
+        "station_bit_s": 64000000000.0,
+        "array_bytes_year": 2.0196864e+21,
+        "rolling_1000yr_bytes": 2.0196864e+24,
+        "full_polarization_complex_MAC_s": 1.023872e+18
+      },
+      {
+        "band": "optical 450-550 nm",
+        "bandwidth_Hz": 121128265858585.94,
+        "station_bit_s": 969026126868687.5,
+        "array_bytes_year": 3.0580138901271294e+25,
+        "rolling_1000yr_bytes": 3.0580138901271293e+28,
+        "full_polarization_complex_MAC_s": 1.5502479977645263e+22
+      }
+    ]
+  }
+}
