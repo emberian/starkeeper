@@ -2,6 +2,18 @@
 
 For a pure-hydrogen inflow, pressure support limits how much reaction exposure can be accumulated during one viscous pass. The argument below never chooses a thermal branch, cooling mechanism or radial temperature profile. It applies to the circular Kerr stress and drift prescription in [the radial model](structure_notes.md), with unscreened JINA rates and fixed $Y_p=Y_e=1$. It bounds the pp and pep **initiation events per incoming baryon**, integrated over every part of the pass at $0.01\le T_9\le10$. Direct proton-to-neutron electron capture, burning on seeds, changes of composition and externally imposed storage have different rates or clocks.
 
+Across every $10^{15}\le M/{\rm kg}\le10^{32}$, $10^{-3}\le\dot m\le100$ and $10^{-3}\le\alpha\le0.3$, the ceilings from any finite feed radius down to the stated extraction radius are
+
+| Spin | Extraction boundary | pp events per input baryon | pep events per input baryon |
+|---|---|---:|---:|
+| Every $-1<a<1$ | $10 r_g$ | $<6.086\times10^{-9}$ | $<2.489\times10^{-6}$ |
+| $-0.8$ | its ISCO | $<7.163\times10^{-11}$ | $<1.834\times10^{-8}$ |
+| $0$ | its ISCO | $<1.944\times10^{-10}$ | $<5.751\times10^{-8}$ |
+| $+0.8$ | its ISCO | $<2.374\times10^{-9}$ | $<1.009\times10^{-6}$ |
+| $+0.9$ | its ISCO | $<6.642\times10^{-9}$ | $<3.403\times10^{-6}$ |
+
+These conservative ceilings rule out appreciable initiation by the pp and pep channels alone on these segments even between the sampled masses, rates and viscosities. The ordinary grid's actual largest combined count from $100 r_g$ to $10 r_g$ is $1.98\times10^{-14}$. Most of the allowance in the proof comes from permitting any thermal state consistent with the pressure floors. A pure-hydrogen hyperaccretor can bypass them by direct electron capture on free protons. [Continuous enclosures](weak_bound.csv) · [Measured grid](structure_grid.csv)
+
 ## Eliminate the inflow time
 
 Write $r_g=GM/c^2$, $x=R/r_g$, let $f$ denote the dimensionless Page–Thorne heating kernel, and let $s=S r_g/c$ and $w=\omega_z r_g/c$ denote the circular shear and vertical frequency. Eliminating thickness from the stress and continuity equations gives two exact identities in the model,
@@ -29,7 +41,7 @@ $$
 \ge \frac{m_e c^2}{5m_u}\frac{z^2}{\sqrt{1+z^2}} .
 $$
 
-Define the deliberately weaker $D=m_e c^2/(10\sqrt 2 m_u)$. Then $c_s^2\ge A+D\min(z^2,z)$. This leaves a factor of two of slack in the cold-Fermi inequality. The code separately checks the slack against the log-bilinear HELM pressure actually used, taking the minimum tabulated corner pressure over the full relevant temperature range in each density strip and comparing with the maximum cold-pressure floor in that strip. The analytic argument assumes a physical ideal electron–positron gas. Clamping an EOS above its maximum tabulated density would invalidate that extrapolation.
+Define the deliberately weaker $D=m_e c^2/(10\sqrt 2 m_u)$. Then $c_s^2\ge A+D\min(z^2,z)$. This leaves a factor of two of slack in the cold-Fermi inequality. The code separately checks the slack against the log-bilinear HELM pressure actually used, taking the minimum tabulated corner pressure over the full relevant temperature range in each density strip and comparing with the maximum cold-pressure floor in that strip. The smallest ratio exceeds 1.8317. The analytic argument assumes a physical ideal electron–positron gas. Clamping an EOS above its maximum tabulated density would invalidate that extrapolation.
 
 * For $z\le1$, maximize $\rho_z z^3/(A+Dz^2)^{5/2}$ over all positive $z$. It peaks at $z^2=3A/(2D)$, with value $\rho_z(3/2)^{3/2}/[(5/2)^{5/2}D^{3/2}A]$. The additional ceiling $\rho_z/A^{5/2}$ follows from $z\le1$.
 * For $z\ge1$, the second transport identity supplies $\rho_z D^{3/2}z^{9/2}\le\rho c_s^3\le \dot m_{\max} c^3\sup J_x/(\kappa_{\rm H}\eta\alpha_{\min}r_{g,\min})$. Call the resulting upper limit $z_{\max}$, enlarged to at least one. Now $z^3/(A+Dz)^{5/2}$ increases with $z$, so substitution of $z_{\max}$ bounds the extra density factor even at relativistic degeneracy.

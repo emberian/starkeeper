@@ -40,6 +40,11 @@ class Network:
         self.names = [r["name"] for r in metadata]
         self.A = np.array([r["A"] for r in metadata])
         self.Z = np.array([r["Z"] for r in metadata])
+        self.algebra = None
+        if not (directory / "network.so").is_file():
+            from generated_algebra import Algebra
+            self.algebra = Algebra(directory)
+            return
         self.lib = ctypes.CDLL(str((directory / "network.so").resolve()))
         array = np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS")
         self.lib.disc_burn.argtypes = [
@@ -55,6 +60,8 @@ class Network:
         return np.array([FEEDS[feed].get(name, 0.0) for name in self.names]) / self.A
 
     def evaluate(self, jac, y, rho, temp):
+        if self.algebra is not None:
+            return self.algebra.evaluate(jac, y, rho, temp)
         n = len(y)
         output = np.empty((n, n) if jac else n)
         self.lib.disc_burn(jac, rho, temp, np.ascontiguousarray(y), output)

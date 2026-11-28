@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -44,7 +45,7 @@ def skip_zero_mass_action_derivatives(net):
     net.symbol_rates.jacobian_term_symbol = term
 
 
-def build(directory, *, rp_bridges=False):
+def write_sources(directory, *, rp_bridges=False):
     directory.mkdir(parents=True, exist_ok=True)
     rates = pyna.ReacLibLibrary().linking_nuclei(
         NUCLEI + (RP_BRIDGES if rp_bridges else []), with_reverse=True
@@ -75,27 +76,41 @@ def build(directory, *, rp_bridges=False):
     ]
     (directory / "ye_weighted.inc").write_text("\n".join(selects))
     (directory / "reactions.txt").write_text("\n".join(r.fname for r in net.get_rates()))
+
+
+def compiler_command(directory, optimize=True):
     wrapper = Path(__file__).resolve().with_name("network_wrapper.cpp")
-    subprocess.run(
-        [
-            "c++",
-            "-std=c++20",
-            "-O1",
-            "-fPIC",
-            "-shared",
-            "-I",
-            str(directory),
-            str(wrapper),
-            "-o",
-            str(directory / "network.so"),
-        ],
-        check=True,
-    )
+    return [
+        "c++",
+        "-std=c++20",
+        "-O1" if optimize else "-O0",
+        "-fPIC",
+        "-shared",
+        "-I",
+        str(directory),
+        str(wrapper),
+        "-o",
+        str(directory / "network.so"),
+    ]
+
+
+def build(directory, *, rp_bridges=False):
+    write_sources(directory, rp_bridges=rp_bridges)
+    subprocess.run(compiler_command(directory), check=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--rp-bridges", action="store_true")
+    parser.add_argument(
+        "--compile-only", action="store_true", help="Reuse previously generated headers"
+    )
+    parser.add_argument("--no-optimize", action="store_true", help="Lower compiler memory use")
     args = parser.parse_args()
-    build(args.directory.resolve(), rp_bridges=args.rp_bridges)
+    directory = args.directory.resolve()
+    if not args.compile_only:
+        write_sources(directory, rp_bridges=args.rp_bridges)
+    # Replace Python so the compiler does not overlap the generator's heap.
+    cmd = compiler_command(directory, optimize=not args.no_optimize)
+    os.execvp(cmd[0], cmd)
