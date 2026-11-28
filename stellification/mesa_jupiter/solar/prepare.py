@@ -14,7 +14,7 @@ def write_case(directory, phase, seed):
     save_model_filename = 'solar_pms.mod'"""
         if phase == "pms"
         else """load_saved_model = .true.
-    saved_model_name = '../pms/solar_pms.mod'"""
+    load_model_filename = '../pms/solar_pms.mod'"""
     )
     # Match the abundance calibration and overshoot from the authors' 10^-10 case.
     # The single-step PMS save freezes the same starting model for both seeds.
@@ -30,9 +30,12 @@ def write_case(directory, phase, seed):
     )
     (directory / "inlist").write_text(f"""&star_job
     {job}
+    warn_run_star_extras = .false.
     history_columns_file = 'history_columns.list'
 /
 &eos
+/
+&colors
 /
 &kap
     Zbase = 0.016669112141916194d0
