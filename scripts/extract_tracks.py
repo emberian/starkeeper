@@ -94,11 +94,17 @@ def extract_all(work_dir: pathlib.Path, out_dir: pathlib.Path, r_swarm_au: float
     summary_rows: List[Dict[str, object]] = []
     r_swarm_cm = r_swarm_au * AU_CM
 
+    candidates: List[Tuple[str, pathlib.Path]] = []
+    for job_hist in sorted((work_dir / "runs").glob("*/LOGS/history.data")):
+        candidates.append((job_hist.parent.parent.name, job_hist))
+    seen_names = {c[0] for c in candidates}
     for logs_dir in sorted(work_dir.glob("LOGS_*")):
         hist_file = logs_dir / "history.data"
-        if not hist_file.exists():
-            continue
-        run_name = logs_dir.name.removeprefix("LOGS_")
+        rname = logs_dir.name.removeprefix("LOGS_")
+        if hist_file.exists() and rname not in seen_names:
+            candidates.append((rname, hist_file))
+
+    for run_name, hist_file in candidates:
         _, rows = parse_mesa_table(hist_file)
         if not rows:
             continue

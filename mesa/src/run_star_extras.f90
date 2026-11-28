@@ -11,7 +11,7 @@
 !       0 = off
 !       1 = fixed external power L_ext = x_ctrl(1) * Lsun, Beer-Lambert depth Sigma_dep = x_ctrl(2) [g cm^-2]
 !       2 = fixed external flux  F_ext = x_ctrl(1) * Fsun, Beer-Lambert depth Sigma_dep = x_ctrl(2) [g cm^-2]
-!       3 = passive cold-mirror shell feedback fraction f = x_ctrl(1) in [0, 0.98), implicit AD Jacobian
+!       3 = passive cold-mirror shell feedback fraction f = x_ctrl(1) in [0, 0.98), implicit AD Jacobian (i_L_00)
 !       4 = outer surface PT boundary condition:
 !             if x_ctrl(3) >= 0 : Guillot grey-irradiated atmosphere at tau=2/3, F_ext = x_ctrl(1)*Fsun, gamma = x_ctrl(3)
 !             if x_ctrl(3) <  0 : anisotropic polar-sail blocking (Ritter, Zhang & Kolb 2000), s_eff = x_ctrl(1)
@@ -19,7 +19,8 @@
 !     x_integer_ctrl(2) : mode_lift
 !       0 = off
 !       1 = power-budgeted constant starlifting: |Mdot_cmd| = x_ctrl(4) [Msun/yr],
-!           harvested luminosity fraction alpha_harv = x_ctrl(5), efficiency eta_lift = x_ctrl(6),
+!           harvested luminosity multiple alpha_harv = x_ctrl(5) (in [0,1] for stellar-powered swarm;
+!           >1 for external beam/BH power supply in units of L_bol), mechanical efficiency eta_lift = x_ctrl(6),
 !           parasitic downward heat-leak fraction f_back = x_ctrl(7)
 !       2 = closed-loop isoluminosity controller (holds L_bol_obs = L_ref from t_start)
 !       3 = closed-loop isoirradiance controller (holds L_bol_obs * M_*^2 = L_ref * M_ref^2 from t_start)
@@ -56,23 +57,34 @@ module run_star_extras
    ! Solar reference flux F_sun = Lsun / (4 * pi * Rsun^2) [erg cm^-2 s^-1]
    real(dp), parameter :: Fsun_ref = Lsun / (4d0 * pi * Rsun * Rsun)
    real(dp), parameter :: delta_nu_sun_uHz = 135.1d0
+   real(dp), parameter :: ymax_sigma_mult = 25d0
 
-   ! Indices in s% xtra(:) (automatically persisted across MESA photo restarts)
-   integer, parameter :: ix_initialized = 1
-   integer, parameter :: ix_L_ref       = 2
-   integer, parameter :: ix_M_ref       = 3
-   integer, parameter :: ix_R_ref       = 4
-   integer, parameter :: ix_Teff_ref    = 5
-   integer, parameter :: ix_int_err     = 6
-   integer, parameter :: ix_mdot_cmd    = 7
-   integer, parameter :: ix_prev_age    = 8
-   integer, parameter :: ix_L_ext       = 9
-   integer, parameter :: ix_L_bol_obs   = 10
-   integer, parameter :: ix_P_lift      = 11
-   integer, parameter :: ix_P_torq      = 12
-   integer, parameter :: ix_ctrl_err    = 13
+   ! Indices in s% xtra(:) (automatically persisted across MESA photo restarts & retries)
+   integer, parameter :: ix_initialized   = 1
+   integer, parameter :: ix_L_ref         = 2
+   integer, parameter :: ix_M_ref         = 3
+   integer, parameter :: ix_R_ref         = 4
+   integer, parameter :: ix_Teff_ref      = 5
+   integer, parameter :: ix_int_err       = 6
+   integer, parameter :: ix_mdot_cmd      = 7
+   integer, parameter :: ix_prev_age      = 8
+   integer, parameter :: ix_L_ext         = 9
+   integer, parameter :: ix_L_bol_obs     = 10
+   integer, parameter :: ix_P_lift        = 11
+   integer, parameter :: ix_P_torq        = 12
+   integer, parameter :: ix_ctrl_err      = 13
+   integer, parameter :: ix_Lnuc_ref      = 14
+   integer, parameter :: ix_mdot_lift_cgs = 15
+   integer, parameter :: ix_P_lift_mech   = 16
 
 contains
+
+   logical function lift_is_enabled(s)
+      type(star_info), pointer :: s
+      lift_is_enabled = (s% x_integer_ctrl(2) > 0) .or. &
+                        (s% x_integer_ctrl(3) == 1 .and. s% x_logical_ctrl(1))
+   end function lift_is_enabled
+
 
    subroutine extras_controls(id, ierr)
       integer, intent(in) :: id
@@ -105,7 +117,7 @@ contains
 
       if (s% x_integer_ctrl(1) == 1 .or. s% x_integer_ctrl(1) == 2 .or. &
           s% x_integer_ctrl(1) == 3 .or. &
-          (s% x_integer_ctrl(2) > 0 .and. s% x_ctrl(7) > 0d0)) then
+          (lift_is_enabled(s) .and. s% x_ctrl(7) > 0d0)) then
          s% use_other_energy_implicit = .true.
       end if
 
@@ -113,7 +125,7 @@ contains
          s% use_other_surface_PT = .true.
       end if
 
-      if (s% x_integer_ctrl(2) > 0 .or. s% x_logical_ctrl(1)) then
+      if (lift_is_enabled(s)) then
          s% use_other_adjust_mdot = .true.
       end if
 
@@ -137,7 +149,7 @@ contains
          ramp_factor = 1d0
       else
          dt_on = s% star_age - t_start
-         if (dt_on > 30d0 * tau_ramp) then
+         if (dt_on > 35d0 * tau_ramp) then
             ramp_factor = 1d0
          else
             ramp_factor = 1d0 - exp(-dt_on / tau_ramp)
@@ -150,18 +162,19 @@ contains
    pure real(dp) function eval_E2_real(x) result(e2)
       real(dp), intent(in) :: x
       real(dp), parameter :: euler_gamma = 0.57721566490153286060d0
+      real(dp), parameter :: tiny_fp = 1d-30
       real(dp) :: e1, term, xk, b, c, d, h, del
       integer :: n
       if (x <= 0d0) then
          e2 = 1d0
          return
-      else if (x > 60d0) then
+      else if (x > 70d0) then
          e2 = 0d0
          return
       else if (x <= 1d0) then
          e1 = -euler_gamma - log(x)
          term = 1d0
-         do n = 1, 35
+         do n = 1, 40
             term = -term * x / dble(n)
             e1 = e1 - term / dble(n)
             if (abs(term) < 1d-16) exit
@@ -170,14 +183,14 @@ contains
       else
          ! Lentz continued fraction for E_1(x), then E_2(x) = exp(-x) - x*E_1(x)
          b = x + 1d0
-         c = 1d30
+         c = 1d0 / tiny_fp
          d = 1d0 / b
          h = d
-         do n = 1, 60
+         do n = 1, 120
             xk = -dble(n * n)
             b = b + 2d0
-            d = 1d0 / (xk * d + b)
-            c = b + xk / c
+            d = 1d0 / max(tiny_fp, xk * d + b)
+            c = max(tiny_fp, b + xk / c)
             del = c * d
             h = h * del
             if (abs(del - 1d0) < 1d-15) exit
@@ -188,24 +201,22 @@ contains
    end function eval_E2_real
 
 
-   ! Guillot & Havel (2011) / Guillot (2010) irradiation factor C(gamma) at tau = 2/3
+   ! Guillot (2010, Eq. 49) / Guillot & Havel (2011, Eq. 6) irradiation factor C(gamma) at tau = 2/3
    pure real(dp) function guillot_C_tau_2_3(gamma_in) result(c_fac)
       real(dp), intent(in) :: gamma_in
       real(dp), parameter :: tau0 = 2d0 / 3d0
       real(dp) :: gam, x, e2, f1, f2
-      gam = max(1d-6, gamma_in)
+      gam = max(0d0, gamma_in)
       x = gam * tau0
       if (x < 1d-4) then
-         ! Taylor expansion of f1 = 2*(1 + (x/2 - 1)*exp(-x))*tau/(3*x) as x -> 0:
-         ! 1 + (x/2 - 1)*(1 - x + x^2/2) = x/2 + 0*x^2 => f1 -> tau/3, f2 -> 0
-         f1 = tau0 / 3d0
-         f2 = 0d0
+         ! Exact series of f1 = (2/(3*gam))*(1 + (x/2 - 1)*exp(-x)) = (2*tau0/(3*x))*(3x/2 - x^2 + 5x^3/12 - x^4/8 + ...)
+         f1 = tau0 * (1d0 - (2d0 / 3d0) * x + (5d0 / 18d0) * x * x - (1d0 / 12d0) * (x**3))
       else
-         e2 = eval_E2_real(x)
-         f1 = 2d0 * (1d0 + (0.5d0 * x - 1d0) * exp(-x)) * tau0 / (3d0 * x)
-         f2 = 2d0 * x * (1d0 - 0.5d0 * tau0 * tau0) * e2 / (3d0 * tau0)
+         f1 = (2d0 / (3d0 * gam)) * (1d0 + (0.5d0 * x - 1d0) * exp(-x))
       end if
-      c_fac = 0.75d0 * (f1 + f2 + 2d0 / 3d0)
+      e2 = eval_E2_real(x)
+      f2 = (2d0 / 3d0) * gam * (1d0 - 0.5d0 * tau0 * tau0) * e2
+      c_fac = 0.75d0 * (2d0 / 3d0 + f1 + f2)
    end function guillot_C_tau_2_3
 
 
@@ -216,11 +227,11 @@ contains
       integer, intent(in) :: id
       integer, intent(out) :: ierr
       type(star_info), pointer :: s
-      integer :: mode_heat, mode_lift, k, nz
-      real(dp) :: rfac, sigma_dep, ymax, norm_inv
-      real(dp) :: L_fixed, F_ext, f_mirror, f_back, P_lift_cur
-      real(dp) :: m_above_top, m_above_bot, area_k, y_top, y_bot
-      real(dp) :: e_top, e_bot, w_k, L_cell, eps_val, d_eps_dlnR
+      integer :: mode_heat, k, nz
+      real(dp) :: rfac, sigma_dep, f_mirror, f_back, P_lift_cur
+      real(dp) :: L_fixed, F_ext, area_surf, P_flux_surf, P_beam_total, L_deposited
+      real(dp) :: tau_max_star, dtau_k, a_k, b_raw, b_k, norm_inv
+      real(dp) :: e_a, w_k, dw_dlnrk, dw2_dlnr1, dtau_1
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
@@ -229,6 +240,7 @@ contains
       do k = 1, nz
          s% extra_heat(k) = 0d0
       end do
+      L_deposited = 0d0
 
       rfac = ramp_factor(s)
       if (rfac <= 0d0) then
@@ -237,79 +249,101 @@ contains
       end if
 
       mode_heat = s% x_integer_ctrl(1)
-      mode_lift = s% x_integer_ctrl(2)
-      sigma_dep = max(1d-3, s% x_ctrl(2))
-      ymax = 25d0 * sigma_dep
-      norm_inv = 1d0 / (1d0 - exp(-25d0))
-
-      f_back = max(0d0, s% x_ctrl(7))
+      f_back = max(0d0, min(1d0, s% x_ctrl(7)))
       P_lift_cur = max(0d0, s% xtra(ix_P_lift))
 
+      ! 1. Passive cold-mirror shell feedback: L_mirror = f * max(0, L(1)) into cell k=1
+      !    Enforces (1 - f) * L(1) = L(2) + D_1 even during gravothermal transients,
+      !    using exact on-diagonal AD derivative wrt L(1) (i_L_00).
       if (mode_heat == 3) then
-         ! Passive mirrored shell feedback: L_ext = (f / (1 - f)) * L(2) into k = 1
          f_mirror = min(0.98d0, max(0d0, rfac * s% x_ctrl(1)))
-         if (f_mirror > 0d0 .and. nz >= 2) then
-            eps_val = (f_mirror / (1d0 - f_mirror)) * s% L(2) / s% dm(1)
-            s% extra_heat(1)%val = eps_val
-            s% extra_heat(1)%d1Array(i_L_p1) = (f_mirror / (1d0 - f_mirror)) / s% dm(1)
-            s% xtra(ix_L_ext) = (f_mirror / (1d0 - f_mirror)) * s% L(2)
-         else
-            s% xtra(ix_L_ext) = 0d0
+         if (f_mirror > 0d0 .and. s% L(1) > 0d0) then
+            s% extra_heat(1)%val = s% extra_heat(1)%val + (f_mirror * s% L(1)) / s% dm(1)
+            s% extra_heat(1)%d1Array(i_L_00) = s% extra_heat(1)%d1Array(i_L_00) + f_mirror / s% dm(1)
+            L_deposited = L_deposited + f_mirror * s% L(1)
          end if
-         return
       end if
 
-      ! Modes 1 & 2 (+ parasitic back-heating from starlifting if f_back > 0)
+      ! 2. Consecutive spherical Beer-Lambert attenuation for Modes 1 & 2 + parasitic lift back-heating:
+      !    y_1^top = 0, y_k^bot = y_k^top + dm_k / (4*pi*r_k^2) = y_{k+1}^top.
+      !    Telescoping weights sum identically to 1 across all cells at arbitrary Sigma_dep.
       L_fixed = 0d0
       F_ext = 0d0
       if (mode_heat == 1) then
-         L_fixed = rfac * s% x_ctrl(1) * Lsun
+         L_fixed = rfac * max(0d0, s% x_ctrl(1)) * Lsun
       else if (mode_heat == 2) then
-         F_ext = rfac * s% x_ctrl(1) * Fsun_ref
+         F_ext = rfac * max(0d0, s% x_ctrl(1)) * Fsun_ref
       end if
-      if (mode_lift > 0 .and. f_back > 0d0) then
+      if (lift_is_enabled(s) .and. f_back > 0d0) then
          L_fixed = L_fixed + f_back * P_lift_cur
       end if
 
-      if (L_fixed <= 0d0 .and. F_ext <= 0d0) then
-         s% xtra(ix_L_ext) = 0d0
-         return
+      area_surf = 4d0 * pi * s% r(1) * s% r(1)
+      P_flux_surf = area_surf * F_ext
+      P_beam_total = L_fixed + P_flux_surf
+
+      if (P_beam_total > 0d0) then
+         sigma_dep = s% x_ctrl(2)
+         if (sigma_dep <= 0d0) sigma_dep = 10d0
+
+         ! First pass: find total optical depth tau_max_star = min(ymax_sigma_mult, sum_k dtau_k)
+         tau_max_star = 0d0
+         do k = 1, nz
+            dtau_k = s% dm(k) / (4d0 * pi * s% r(k) * s% r(k) * sigma_dep)
+            tau_max_star = tau_max_star + dtau_k
+            if (tau_max_star >= ymax_sigma_mult) then
+               tau_max_star = ymax_sigma_mult
+               exit
+            end if
+         end do
+
+         if (tau_max_star > 1d-30) then
+            norm_inv = 1d0 / (-expm1(-tau_max_star))
+            a_k = 0d0
+            dtau_1 = s% dm(1) / (area_surf * sigma_dep)
+            do k = 1, nz
+               if (a_k >= ymax_sigma_mult) exit
+               dtau_k = s% dm(k) / (4d0 * pi * s% r(k) * s% r(k) * sigma_dep)
+               b_raw = a_k + dtau_k
+               b_k = min(ymax_sigma_mult, b_raw)
+
+               e_a = exp(-a_k)
+               w_k = e_a * (-expm1(-(b_k - a_k))) * norm_inv
+
+               s% extra_heat(k)%val = s% extra_heat(k)%val + (P_beam_total * w_k) / s% dm(k)
+               L_deposited = L_deposited + P_beam_total * w_k
+
+               ! Exact on-stencil radial partials:
+               ! (a) Local shell thickness d(dtau_k)/d(ln r_k) = -2 * dtau_k -> dw_k/d(ln r_k) = -2*dtau_k*exp(-b_k)*norm_inv (for b_raw < C)
+               if (b_raw < ymax_sigma_mult) then
+                  dw_dlnrk = -2d0 * dtau_k * exp(-b_k) * norm_inv
+               else
+                  dw_dlnrk = 0d0
+               end if
+               s% extra_heat(k)%d1Array(i_lnR_00) = s% extra_heat(k)%d1Array(i_lnR_00) + &
+                  (P_beam_total * dw_dlnrk) / s% dm(k)
+
+               ! (b) Surface collecting-area derivative d(P_flux_surf)/d(ln r_1) = 2 * P_flux_surf
+               !     plus d(a_2)/d(ln r_1) = -2 * dtau_1 on the 3-cell stencil (k=1: i_lnR_00, k=2: i_lnR_m1)
+               if (k == 1) then
+                  s% extra_heat(1)%d1Array(i_lnR_00) = s% extra_heat(1)%d1Array(i_lnR_00) + &
+                     (2d0 * P_flux_surf * w_k) / s% dm(1)
+               else if (k == 2) then
+                  if (b_raw < ymax_sigma_mult) then
+                     dw2_dlnr1 = 2d0 * dtau_1 * (e_a - exp(-b_k)) * norm_inv
+                  else
+                     dw2_dlnr1 = 2d0 * dtau_1 * e_a * norm_inv
+                  end if
+                  s% extra_heat(2)%d1Array(i_lnR_m1) = s% extra_heat(2)%d1Array(i_lnR_m1) + &
+                     (2d0 * P_flux_surf * w_k + P_beam_total * dw2_dlnr1) / s% dm(2)
+               end if
+
+               a_k = b_k
+            end do
+         end if
       end if
 
-      m_above_top = 0d0
-      do k = 1, nz
-         m_above_bot = m_above_top + s% dm(k)
-         area_k = 4d0 * pi * s% r(k) * s% r(k)
-         y_top = m_above_top / area_k
-         if (y_top >= ymax) exit
-         y_bot = min(ymax, m_above_bot / area_k)
-
-         e_top = exp(-y_top / sigma_dep)
-         e_bot = exp(-y_bot / sigma_dep)
-         w_k = (e_top - e_bot) * norm_inv
-
-         if (F_ext > 0d0) then
-            L_cell = area_k * F_ext + L_fixed
-            eps_val = (L_cell * w_k) / s% dm(k)
-            ! Exact on-stencil Jacobian wrt ln(r_k):
-            ! d(area_k * F_ext)/dlnR = 2 * area_k * F_ext
-            ! dw_k/dlnR = (2 / sigma_dep) * (y_top*e_top - y_bot*e_bot) * norm_inv
-            d_eps_dlnR = (2d0 * area_k * F_ext * w_k + &
-               L_cell * (2d0 / sigma_dep) * (y_top * e_top - y_bot * e_bot) * norm_inv) / s% dm(k)
-            s% extra_heat(k)%val = eps_val
-            s% extra_heat(k)%d1Array(i_lnR_00) = d_eps_dlnR
-         else
-            eps_val = (L_fixed * w_k) / s% dm(k)
-            d_eps_dlnR = (L_fixed * (2d0 / sigma_dep) * &
-               (y_top * e_top - y_bot * e_bot) * norm_inv) / s% dm(k)
-            s% extra_heat(k)%val = eps_val
-            s% extra_heat(k)%d1Array(i_lnR_00) = d_eps_dlnR
-         end if
-
-         m_above_top = m_above_bot
-      end do
-
-      s% xtra(ix_L_ext) = 4d0 * pi * s% r(1) * s% r(1) * F_ext + L_fixed
+      s% xtra(ix_L_ext) = L_deposited
    end subroutine starkeeper_energy_implicit
 
 
@@ -346,13 +380,12 @@ contains
          ! L_1 = 4 * pi * R_1^2 * (1 - s_eff) * sigma * T_surf^4
          s_eff = min(0.98d0, max(0d0, rfac * s% x_ctrl(1)))
          lnT_surf = lnT_surf - 0.25d0 * log(1d0 - s_eff)
-         ! Partials wrt L, lnR, lnM, lnkap remain identical to baseline T_tau!
+         ! Partials wrt L, lnR, lnM, lnkap remain identical to baseline T_tau
       else
          ! Guillot grey-irradiated atmosphere anchored at photospheric tau = 2/3
          F_ext = max(0d0, rfac * s% x_ctrl(1) * Fsun_ref)
          if (F_ext <= 0d0) return
-         gam = s% x_ctrl(3)
-         if (gam <= 0d0) gam = 1d0
+         gam = max(0d0, s% x_ctrl(3))
          c_gam = guillot_C_tau_2_3(gam)
          Teq4 = F_ext / boltz_sigma
          T_unirr4 = exp(4d0 * lnT_surf)
@@ -388,6 +421,28 @@ contains
 
 
    ! -----------------------------------------------------------------------
+   ! Helper: Capture unperturbed reference state for closed-loop husbandry
+   ! -----------------------------------------------------------------------
+   subroutine capture_husbandry_reference(s)
+      type(star_info), pointer :: s
+      real(dp) :: L_bol, L_nuc
+      L_bol = max(1d0, eval_L_bol_obs(s))
+      L_nuc = Lsun * s% power_nuc_burn
+      if (L_nuc <= 0d0) L_nuc = dot_product(s% dm(1:s% nz), s% eps_nuc(1:s% nz))
+      if (L_nuc <= 0d0) L_nuc = L_bol
+
+      s% xtra(ix_initialized) = 1d0
+      s% xtra(ix_L_ref) = L_bol
+      s% xtra(ix_Lnuc_ref) = L_nuc
+      s% xtra(ix_M_ref) = s% xmstar
+      s% xtra(ix_R_ref) = s% r(1)
+      s% xtra(ix_Teff_ref) = (L_bol / (4d0 * pi * s% r(1) * s% r(1) * boltz_sigma))**0.25d0
+      s% xtra(ix_int_err) = 0d0
+      s% xtra(ix_prev_age) = s% star_age
+   end subroutine capture_husbandry_reference
+
+
+   ! -----------------------------------------------------------------------
    ! Hook 3: Power-Budgeted Starlifting & Husbandry Mass Adjustment
    ! -----------------------------------------------------------------------
    subroutine starkeeper_adjust_mdot(id, ierr)
@@ -396,29 +451,38 @@ contains
       type(star_info), pointer :: s
       integer :: mode_lift
       real(dp) :: rfac, alpha_harv, eta_lift, L_bol, R_launch, omega_frac
-      real(dp) :: dphi_eff, P_avail, mdot_max_cgs, mdot_cmd_msun_yr, mdot_cgs
+      real(dp) :: dphi_eff, P_avail, mdot_max_cgs, mdot_cmd_msun_yr, mdot_lift_cgs, mdot_native
 
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
 
+      mdot_native = s% mstar_dot
+
       rfac = ramp_factor(s)
-      if (rfac <= 0d0) then
+      if (rfac <= 0d0 .or. .not. lift_is_enabled(s)) then
          s% xtra(ix_P_lift) = 0d0
+         s% xtra(ix_P_lift_mech) = 0d0
+         s% xtra(ix_mdot_lift_cgs) = 0d0
          return
       end if
 
       mode_lift = s% x_integer_ctrl(2)
-      alpha_harv = max(0d0, min(1d0, s% x_ctrl(5)))
-      if (alpha_harv <= 0d0) alpha_harv = 1d0
+      ! Allow alpha_harv = 0 (zero harvest => zero lift) and alpha_harv > 1 (external beam/BH power supply)
+      alpha_harv = max(0d0, s% x_ctrl(5))
       eta_lift = max(1d-6, min(1d0, s% x_ctrl(6)))
-      if (s% x_ctrl(6) <= 0d0) eta_lift = 1d0
+      if (s% x_ctrl(6) <= 0d0) eta_lift = 0.5d0
 
       L_bol = max(0d0, eval_L_bol_obs(s))
 
-      if (s% rotation_flag .and. s% r_equatorial(1) > 0d0) then
-         R_launch = s% r_equatorial(1)
-         omega_frac = min(0.99d0, max(0d0, s% w_div_w_crit_avg_surf))
+      if (s% rotation_flag) then
+         if (s% r_equatorial(1) > 0d0) then
+            R_launch = s% r_equatorial(1)
+            omega_frac = min(0.99d0, max(0d0, s% w_div_w_crit_avg_surf))
+         else
+            R_launch = s% r(1)
+            omega_frac = 0d0
+         end if
       else
          R_launch = s% r(1)
          omega_frac = 0d0
@@ -437,26 +501,29 @@ contains
 
       if (mode_lift == 1) then
          mdot_cmd_msun_yr = rfac * max(0d0, s% x_ctrl(4))
-         mdot_cgs = min(mdot_cmd_cgs(mdot_cmd_msun_yr), mdot_max_cgs)
+         mdot_lift_cgs = min(mdot_cmd_cgs(mdot_cmd_msun_yr), mdot_max_cgs)
       else if (mode_lift == 2 .or. mode_lift == 3) then
-         mdot_cmd_msun_yr = max(0d0, s% xtra(ix_mdot_cmd))
-         mdot_cgs = min(mdot_cmd_cgs(mdot_cmd_msun_yr), mdot_max_cgs)
+         mdot_cmd_msun_yr = rfac * max(0d0, s% xtra(ix_mdot_cmd))
+         mdot_lift_cgs = min(mdot_cmd_cgs(mdot_cmd_msun_yr), mdot_max_cgs)
       else if (s% x_logical_ctrl(1)) then
-         mdot_cgs = mdot_max_cgs
+         mdot_lift_cgs = mdot_max_cgs
       else
-         mdot_cgs = 0d0
+         mdot_lift_cgs = 0d0
       end if
 
-      ! Stop lifting if star approaches brown-dwarf hydrogen burning limit (0.078 Msun)
-      ! in husbandry modes where dimming can no longer be offset
       if ((mode_lift == 2 .or. mode_lift == 3) .and. s% star_mass <= 0.078d0) then
-         mdot_cgs = 0d0
+         mdot_lift_cgs = 0d0
       end if
 
-      if (mdot_cgs > 0d0) then
-         s% mstar_dot = -mdot_cgs
-         s% xtra(ix_P_lift) = (mdot_cgs * dphi_eff) / eta_lift
+      if (mdot_lift_cgs > 0d0) then
+         ! Additive on top of any native stellar wind so natural mass loss is never overwritten
+         s% mstar_dot = mdot_native - mdot_lift_cgs
+         s% xtra(ix_mdot_lift_cgs) = mdot_lift_cgs
+         s% xtra(ix_P_lift_mech) = mdot_lift_cgs * dphi_eff
+         s% xtra(ix_P_lift) = (mdot_lift_cgs * dphi_eff) / eta_lift
       else
+         s% xtra(ix_mdot_lift_cgs) = 0d0
+         s% xtra(ix_P_lift_mech) = 0d0
          s% xtra(ix_P_lift) = 0d0
       end if
 
@@ -520,13 +587,14 @@ contains
       omega_ref = max(0.05d0 * omega_cap, abs(s% omega(1)))
       Jdot_max = P_torq_budget / omega_ref
 
+      ! Sum face-centered masses dm_bar(k) matching solve_omega_mix.f90 conservation
       dm_mag = 0d0
       do k = 1, nz
          xq = 1d0 - s% q(k)
-         if (xq > dq_mag) exit
-         dm_mag = dm_mag + s% dm(k)
+         if (xq > dq_mag .and. k > 1) exit
+         dm_mag = dm_mag + s% dm_bar(k)
       end do
-      if (dm_mag <= 0d0) dm_mag = s% dm(1)
+      if (dm_mag <= 0d0) dm_mag = s% dm_bar(1)
 
       P_used = 0d0
       do k = 1, nz
@@ -537,7 +605,7 @@ contains
             fac = 1d0 - s% omega(k) / omega_cap
             s% extra_jdot(k) = jdot_base * fac
             s% d_extra_jdot_domega_00(k) = -jdot_base / omega_cap
-            P_used = P_used + s% dm(k) * s% extra_jdot(k) * max(omega_ref, s% omega(k))
+            P_used = P_used + s% dm_bar(k) * s% extra_jdot(k) * max(omega_ref, s% omega(k))
          end if
       end do
       s% xtra(ix_P_torq) = P_used
@@ -560,7 +628,7 @@ contains
       if (ierr /= 0) return
 
       f_eq = s% x_ctrl(13)
-      if (f_eq <= 0d0) then
+      if (f_eq <= 0d0 .or. ramp_factor(s) <= 0d0 .or. s% xtra(ix_mdot_lift_cgs) <= 0d0) then
          j_for_mass_loss = starting_j_rot_surf
       else
          R_eq = s% r_equatorial(1)
@@ -580,6 +648,11 @@ contains
       if (ierr /= 0) return
       if (.not. restart) then
          s% xtra(1:16) = 0d0
+         ! If starting from a saved model already at t >= t_start, capture exact unforced reference now
+         if ((s% x_integer_ctrl(2) == 2 .or. s% x_integer_ctrl(2) == 3) .and. &
+             s% star_age >= s% x_ctrl(10)) then
+            call capture_husbandry_reference(s)
+         end if
       end if
    end subroutine extras_startup
 
@@ -588,10 +661,21 @@ contains
       integer, intent(in) :: id
       integer :: ierr
       type(star_info), pointer :: s
+      real(dp) :: f_dm_lim
+      extras_start_step = terminate
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
-      extras_start_step = 0
+      extras_start_step = keep_going
+
+      ! Configure MESA's native per-step mass-change limit + retry guard when lifting is active
+      if (lift_is_enabled(s)) then
+         f_dm_lim = s% x_ctrl(15)
+         if (f_dm_lim <= 0d0) f_dm_lim = 5d-4
+         f_dm_lim = min(0.05d0, f_dm_lim)
+         s% delta_lg_star_mass_limit = -log10(1d0 - f_dm_lim)
+         s% delta_lg_star_mass_hard_limit = -log10(1d0 - 2.5d0 * f_dm_lim)
+      end if
    end function extras_start_step
 
 
@@ -599,20 +683,20 @@ contains
       integer, intent(in) :: id
       integer :: ierr
       type(star_info), pointer :: s
-      real(dp) :: f_dm_lim, mdot_abs, dt_max_sec
+      real(dp) :: f_dm_lim, dm_lifted
+      extras_check_model = terminate
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
       extras_check_model = keep_going
 
-      ! Enforce adjust_mass Courant cap: |Mdot| * dt <= f_dm_lim * M_*
-      f_dm_lim = s% x_ctrl(15)
-      if (f_dm_lim <= 0d0) f_dm_lim = 5d-4
-      mdot_abs = abs(s% mstar_dot)
-      if (mdot_abs > 1d-99) then
-         dt_max_sec = f_dm_lim * s% xmstar / mdot_abs
-         if (s% dt_next > dt_max_sec) then
-            s% dt_next = dt_max_sec
+      ! Hard safety retry if engineered mass extraction in the attempted step exceeded 2.5 * f_dm_lim
+      if (lift_is_enabled(s) .and. s% xtra(ix_mdot_lift_cgs) > 0d0) then
+         f_dm_lim = s% x_ctrl(15)
+         if (f_dm_lim <= 0d0) f_dm_lim = 5d-4
+         dm_lifted = s% xtra(ix_mdot_lift_cgs) * s% dt
+         if (dm_lifted > 2.5d0 * f_dm_lim * s% mstar_old) then
+            extras_check_model = retry
          end if
       end if
    end function extras_check_model
@@ -621,11 +705,14 @@ contains
    integer function extras_finish_step(id)
       integer, intent(in) :: id
       integer :: ierr, mode_lift
+      logical :: any_intervention
       type(star_info), pointer :: s
-      real(dp) :: L_bol, L_nuc, n_M, err_now, dt_yr, tau_ctrl
-      real(dp) :: alpha_L, tau_ms_est, mdot_ff, kp, ki, int_max
-      real(dp) :: cmd_raw, cmd_prev, max_slew
+      real(dp) :: L_bol, L_nuc, n_M, err_bol, err_prop, dt_yr, tau_ctrl
+      real(dp) :: alpha_L, tau_ms_est, mdot_ff, kp, ki, int_max, int_cand
+      real(dp) :: cmd_unsat, cmd_raw, cmd_prev, max_slew, realized_msun_yr
+      real(dp) :: t_start, tau_ramp, dt_to_start, dt_cap_yr, f_dm_lim, mdot_next_cgs
 
+      extras_finish_step = terminate
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
@@ -633,21 +720,36 @@ contains
 
       L_bol = eval_L_bol_obs(s)
       s% xtra(ix_L_bol_obs) = L_bol
+      err_bol = 0d0
 
-      mode_lift = s% x_integer_ctrl(2)
-      if (s% star_age < s% x_ctrl(10)) return
+      t_start = s% x_ctrl(10)
+      tau_ramp = s% x_ctrl(11)
+      any_intervention = (s% x_integer_ctrl(1) > 0) .or. lift_is_enabled(s) .or. (s% x_integer_ctrl(3) > 0)
 
-      ! Capture reference setpoint on first step at or after t_start
-      if (s% xtra(ix_initialized) < 0.5d0) then
-         s% xtra(ix_initialized) = 1d0
-         s% xtra(ix_L_ref) = max(1d0, L_bol)
-         s% xtra(ix_M_ref) = s% xmstar
-         s% xtra(ix_R_ref) = s% r(1)
-         s% xtra(ix_Teff_ref) = (max(1d0, L_bol) / (4d0 * pi * s% r(1) * s% r(1) * boltz_sigma))**0.25d0
-         s% xtra(ix_int_err) = 0d0
-         s% xtra(ix_prev_age) = s% star_age
+      ! 1. Land accurately on t_start from below and resolve onset ramp (runs AFTER star_pick_next_timestep)
+      if (any_intervention .and. t_start > 0d0) then
+         if (s% star_age < t_start) then
+            dt_to_start = t_start - s% star_age
+            if (s% dt_next > dt_to_start * secyer) then
+               s% dt_next = dt_to_start * secyer
+            end if
+         else if (tau_ramp > 0d0 .and. (s% star_age - t_start) < 4d0 * tau_ramp) then
+            dt_cap_yr = max(50d0, 0.25d0 * tau_ramp)
+            if (s% dt_next > dt_cap_yr * secyer) then
+               s% dt_next = dt_cap_yr * secyer
+            end if
+         end if
       end if
 
+      mode_lift = s% x_integer_ctrl(2)
+      if (s% star_age < t_start) return
+
+      ! 2. Capture unforced reference setpoint if evolutionary track just crossed t_start
+      if ((mode_lift == 2 .or. mode_lift == 3) .and. s% xtra(ix_initialized) < 0.5d0) then
+         call capture_husbandry_reference(s)
+      end if
+
+      ! 3. Closed-loop PI + feedforward husbandry controller
       if (mode_lift == 2 .or. mode_lift == 3) then
          if (mode_lift == 2) then
             n_M = 0d0   ! Isoluminosity: L_bol = L_ref
@@ -655,14 +757,18 @@ contains
             n_M = 2d0   ! Isoirradiance: L_bol * M^2 = L_ref * M_ref^2
          end if
 
-         ! Use core nuclear luminosity blended with bolometric output when close to equilibrium,
-         ! avoiding Kelvin-Helmholtz eps_grav phase-lag oscillation while holding exact setpoint.
-         L_nuc = dot_product(s% dm(1:s% nz), s% eps_nuc(1:s% nz))
+         L_nuc = Lsun * s% power_nuc_burn
+         if (L_nuc <= 0d0) L_nuc = dot_product(s% dm(1:s% nz), s% eps_nuc(1:s% nz))
          if (L_nuc <= 0d0) L_nuc = L_bol
-         err_now = 0.5d0 * log(max(1d-30, L_bol / s% xtra(ix_L_ref))) + &
-                   0.5d0 * log(max(1d-30, L_nuc / s% xtra(ix_L_ref))) + &
+
+         ! Exact bolometric invariant error (zero at t_start; drives integral to exact setpoint)
+         err_bol = log(max(1d-30, L_bol / s% xtra(ix_L_ref))) + &
                    n_M * log(max(1d-30, s% xmstar / s% xtra(ix_M_ref)))
-         s% xtra(ix_ctrl_err) = err_now
+         ! Core-damped proportional error (also identically zero at t_start via ix_Lnuc_ref)
+         err_prop = 0.5d0 * err_bol + &
+                    0.5d0 * (log(max(1d-30, L_nuc / s% xtra(ix_Lnuc_ref))) + &
+                             n_M * log(max(1d-30, s% xmstar / s% xtra(ix_M_ref))))
+         s% xtra(ix_ctrl_err) = err_bol
 
          dt_yr = max(0d0, s% star_age - s% xtra(ix_prev_age))
          s% xtra(ix_prev_age) = s% star_age
@@ -678,25 +784,43 @@ contains
          ki = kp / (4d0 * tau_ctrl)
          int_max = 0.5d0 * tau_ctrl
 
+         realized_msun_yr = s% xtra(ix_mdot_lift_cgs) / (Msun / secyer)
+         cmd_prev = max(0d0, s% xtra(ix_mdot_cmd))
+
+         ! Conditional anti-windup: do not wind up integrator when actuator is clamped at ceiling or floor
          if (dt_yr > 0d0) then
-            s% xtra(ix_int_err) = max(-int_max, min(int_max, s% xtra(ix_int_err) + err_now * dt_yr))
+            if (.not. ((cmd_prev > 1.02d0 * realized_msun_yr + 1d-13 .and. err_bol > 0d0) .or. &
+                       (cmd_prev <= 0d0 .and. err_bol < 0d0) .or. &
+                       (s% star_mass <= 0.078d0 .and. err_bol < 0d0))) then
+               int_cand = s% xtra(ix_int_err) + err_bol * dt_yr
+               s% xtra(ix_int_err) = max(-int_max, min(int_max, int_cand))
+            end if
          end if
 
-         cmd_raw = max(0d0, mdot_ff + kp * err_now + ki * s% xtra(ix_int_err))
-         cmd_prev = max(0d0, s% xtra(ix_mdot_cmd))
-         if (cmd_prev > 0d0) then
-            max_slew = 0.35d0 * cmd_prev + 5d-12
-            cmd_raw = max(cmd_prev - max_slew, min(cmd_prev + max_slew, cmd_raw))
-         end if
+         cmd_unsat = max(0d0, mdot_ff + kp * err_prop + ki * s% xtra(ix_int_err))
+         max_slew = 0.25d0 * max(mdot_ff, cmd_prev) + 1d-12
+         cmd_raw = max(max(0d0, cmd_prev - max_slew), min(cmd_prev + max_slew, cmd_unsat))
          s% xtra(ix_mdot_cmd) = cmd_raw
+
+         ! Terminate husbandry track cleanly at hydrogen-burning limit once dimming can no longer be halted
+         if (s% star_mass <= 0.078d0 .and. err_bol < -0.05d0) then
+            write(*, *) 'starkeeper: reached hydrogen-burning limit; terminating husbandry run'
+            extras_finish_step = terminate
+            s% termination_code = t_xtra1
+            termination_code_str(t_xtra1) = 'reached hydrogen-burning limit during husbandry'
+         end if
       end if
 
-      ! Terminate husbandry track cleanly at core H exhaustion or hydrogen-burning limit
-      if ((mode_lift == 2 .or. mode_lift == 3) .and. s% star_mass <= 0.078d0 .and. err_now < -0.05d0) then
-         write(*, *) 'starkeeper: reached hydrogen-burning limit; terminating husbandry run'
-         extras_finish_step = terminate
-         s% termination_code = t_xtra1
-         termination_code_str(t_xtra1) = 'reached hydrogen-burning limit during husbandry'
+      ! 4. Cap dt_next (AFTER star_pick_next_timestep) using next step's commanded/realized lift rate
+      if (lift_is_enabled(s)) then
+         f_dm_lim = s% x_ctrl(15)
+         if (f_dm_lim <= 0d0) f_dm_lim = 5d-4
+         mdot_next_cgs = max(s% xtra(ix_mdot_lift_cgs), s% xtra(ix_mdot_cmd) * (Msun / secyer))
+         if (mdot_next_cgs > 1d-99) then
+            if (s% dt_next > (f_dm_lim * s% xmstar) / mdot_next_cgs) then
+               s% dt_next = (f_dm_lim * s% xmstar) / mdot_next_cgs
+            end if
+         end if
       end if
    end function extras_finish_step
 
@@ -729,13 +853,16 @@ contains
       integer, intent(out) :: ierr
       type(star_info), pointer :: s
       integer :: k, k_bcz, j_li7, j_he4
-      real(dp) :: L_bol, L_ext_val, F_ext_ratio, Teff_obs, alpha_occ, t_trans
+      real(dp) :: rfac, L_bol, L_ext_val, F_ext_ratio, Teff_obs
+      real(dp) :: f_mirror, s_eff, alpha_harv_star, alpha_torq_star, alpha_abs
+      real(dp) :: L_avail_after_mirror, L_escaped_cgs, P_back_cgs, L_waste_cgs
       real(dp) :: m_cz, T_bcz, dnu_scale, r_eq, r_pol
 
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
 
+      rfac = ramp_factor(s)
       L_bol = eval_L_bol_obs(s)
       if (s% x_integer_ctrl(1) == 4 .and. s% x_ctrl(3) >= 0d0) then
          L_ext_val = max(0d0, L_bol - s% L(1))
@@ -743,24 +870,52 @@ contains
          L_ext_val = max(0d0, s% xtra(ix_L_ext))
       end if
       F_ext_ratio = (L_ext_val / (4d0 * pi * s% r(1) * s% r(1))) / Fsun_ref
-      Teff_obs = (max(1d0, L_bol) / (4d0 * pi * s% r(1) * s% r(1) * boltz_sigma))**0.25d0
 
-      ! Distant-observer occultation & waste-heat accounting
-      alpha_occ = 0d0
-      if (s% x_integer_ctrl(1) == 3) then
-         alpha_occ = min(0.98d0, max(0d0, ramp_factor(s) * s% x_ctrl(1)))
-      else if (s% x_integer_ctrl(1) == 4 .and. s% x_ctrl(3) < 0d0) then
-         alpha_occ = min(0.98d0, max(0d0, ramp_factor(s) * s% x_ctrl(1)))
+      ! Photospheric colour temperature of the unobstructed radiating window:
+      if (rfac > 0d0 .and. s% x_integer_ctrl(1) == 4 .and. s% x_ctrl(3) < 0d0) then
+         s_eff = min(0.98d0, max(0d0, rfac * s% x_ctrl(1)))
+         Teff_obs = (max(1d0, s% L(1)) / (4d0 * pi * s% r(1) * s% r(1) * (1d0 - s_eff) * boltz_sigma))**0.25d0
+      else
+         s_eff = 0d0
+         Teff_obs = (max(1d0, L_bol) / (4d0 * pi * s% r(1) * s% r(1) * boltz_sigma))**0.25d0
       end if
-      if (s% x_integer_ctrl(2) > 0) then
-         alpha_occ = max(alpha_occ, min(0.99d0, max(0d0, ramp_factor(s) * s% x_ctrl(5))))
-      end if
-      if (s% x_integer_ctrl(3) == 1) then
-         alpha_occ = min(0.99d0, alpha_occ + max(0d0, ramp_factor(s) * s% x_ctrl(8)))
-      end if
-      t_trans = max(0d0, 1d0 - alpha_occ)
 
-      ! Outer convective envelope mass and base temperature
+      ! Energy-conserving distant-observer optical escape vs waste-IR budget:
+      ! 1. Lossless passive reflection returns light into the star (zero waste IR emitted outward):
+      !    - Mode 3 (isotropic cold mirror f): L_avail = (1 - f) * L_bol (= L_int in steady state)
+      !    - Mode 4, x_ctrl(3)<0 (polar sails s_eff): s% L(1) ALREADY is the total open-belt escaping luminosity!
+      if (rfac > 0d0 .and. s% x_integer_ctrl(1) == 3) then
+         f_mirror = min(0.98d0, max(0d0, rfac * s% x_ctrl(1)))
+         L_avail_after_mirror = (1d0 - f_mirror) * L_bol
+      else
+         L_avail_after_mirror = L_bol
+      end if
+
+      ! 2. Absorbing collector swarm for starlifting / magnetic stator torque:
+      alpha_harv_star = 0d0
+      if (lift_is_enabled(s) .and. rfac > 0d0) then
+         ! Cap stellar occultation at 1.0 (alpha_harv > 1 represents external non-stellar beam power)
+         alpha_harv_star = min(1d0, max(0d0, rfac * s% x_ctrl(5)))
+      end if
+      alpha_torq_star = 0d0
+      if (s% x_integer_ctrl(3) == 1 .and. rfac > 0d0) then
+         alpha_torq_star = min(1d0, max(0d0, rfac * s% x_ctrl(8)))
+      end if
+      alpha_abs = min(0.995d0, alpha_harv_star + alpha_torq_star)
+
+      L_escaped_cgs = max(0d0, (1d0 - alpha_abs) * L_avail_after_mirror)
+
+      ! Waste IR = absorbed collector power + external beam power - mechanical lift work - stator work - heat leaked into star
+      P_back_cgs = 0d0
+      if (lift_is_enabled(s) .and. rfac > 0d0) then
+         P_back_cgs = max(0d0, min(1d0, s% x_ctrl(7))) * max(0d0, s% xtra(ix_P_lift))
+      end if
+      L_waste_cgs = max(0d0, alpha_abs * L_avail_after_mirror + &
+         max(0d0, rfac * s% x_ctrl(5) - alpha_harv_star) * L_bol - &
+         max(0d0, s% xtra(ix_P_lift_mech)) - max(0d0, s% xtra(ix_P_torq)) - P_back_cgs)
+
+      ! Outer convective envelope mass and base temperature (connected to surface skin q >= 0.999;
+      ! never cross a radiative envelope into a convective core!)
       m_cz = 0d0
       T_bcz = s% T(1)
       k_bcz = 1
@@ -768,18 +923,19 @@ contains
          if (s% mixing_type(k) == convective_mixing) then
             m_cz = m_cz + s% dm(k)
             k_bcz = k
-         else if (m_cz > 0d0 .and. s% q(k) < 0.9999d0) then
+         else if (s% q(k) < 0.999d0) then
             exit
          end if
       end do
       T_bcz = s% T(k_bcz)
 
-      if (s% rotation_flag .and. s% r_polar(1) > 0d0) then
-         r_eq = s% r_equatorial(1)
-         r_pol = s% r_polar(1)
-      else
-         r_eq = s% r(1)
-         r_pol = s% r(1)
+      r_eq = s% r(1)
+      r_pol = s% r(1)
+      if (s% rotation_flag) then
+         if (s% r_polar(1) > 0d0) then
+            r_eq = s% r_equatorial(1)
+            r_pol = s% r_polar(1)
+         end if
       end if
 
       dnu_scale = delta_nu_sun_uHz * sqrt(s% star_mass) * ((s% r(1) / Rsun)**(-1.5d0))
@@ -800,13 +956,13 @@ contains
       vals(4)   = Teff_obs
 
       names(5)  = 'L_escaped_Lsun'
-      vals(5)   = (t_trans * L_bol) / Lsun
+      vals(5)   = L_escaped_cgs / Lsun
 
       names(6)  = 'L_waste_IR_Lsun'
-      vals(6)   = max(0d0, alpha_occ * L_bol - s% xtra(ix_P_lift) - s% xtra(ix_P_torq)) / Lsun
+      vals(6)   = L_waste_cgs / Lsun
 
       names(7)  = 'mdot_lift_Msun_yr'
-      vals(7)   = max(0d0, -s% mstar_dot / (Msun / secyer))
+      vals(7)   = max(0d0, s% xtra(ix_mdot_lift_cgs) / (Msun / secyer))
 
       names(8)  = 'P_lift_Lsun'
       vals(8)   = max(0d0, s% xtra(ix_P_lift)) / Lsun
@@ -877,12 +1033,16 @@ contains
       integer, intent(out) :: ierr
       type(star_info), pointer :: s
       integer :: k
+      real(dp) :: y_top, dy_k
       ierr = 0
       call star_ptr(id, s, ierr)
       if (ierr /= 0) return
       names(1) = 'column_depth_g_cm2'
+      y_top = 0d0
       do k = 1, nz
-         vals(k, 1) = max(0d0, s% xmstar - s% m(k)) / (4d0 * pi * s% r(k) * s% r(k))
+         dy_k = s% dm(k) / (4d0 * pi * s% r(k) * s% r(k))
+         vals(k, 1) = y_top + 0.5d0 * dy_k
+         y_top = y_top + dy_k
       end do
    end subroutine data_for_extra_profile_columns
 

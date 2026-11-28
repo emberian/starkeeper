@@ -28,7 +28,7 @@
    x_ctrl(7) = 0.0d0            ! parasitic downward heat leak fraction
    x_ctrl(10) = 4.57d9          ! t_start [yr]
    x_ctrl(11) = 1.0d6           ! 1 Myr smooth ramp
-   x_ctrl(14) = 8.0d7           ! 80 Myr controller crossover time
+   x_ctrl(14) = 1.0d8           ! 100 Myr controller crossover time (> 3 * tau_KH)
    x_ctrl(15) = 5.0d-4          ! max dM/M per step
 
    xa_central_lower_limit_species(1) = 'h1'
@@ -42,5 +42,11 @@
    profile_interval = 100
    history_interval = 1
    terminal_interval = 50
-   logs_directory = 'LOGS_02_husbandry_isolum'
+   log_directory = 'LOGS_02_husbandry_isolum'
 / ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist

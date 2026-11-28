@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Generate concrete MESA inlists for starkeeper experiments and run bounded parallel sweeps.
+"""Generate self-contained MESA inlists for starkeeper experiments and run bounded parallel sweeps.
 
-Stdlib only. Writes a PID file per worker and respects memory/thread limits.
+Each experiment executes in its own isolated subdirectory (mesa/runs/<name>/) with a merged
+Fortran namelist (eliminating MESA read_extra_*_inlist override clobbering and photo/restart
+collisions across concurrent workers) and a per-worker PID file. Stdlib only.
 """
 
 import argparse
@@ -9,9 +11,13 @@ import concurrent.futures
 import json
 import os
 import pathlib
+import re
 import subprocess
 import time
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Tuple
+
+
+NAMELIST_ORDER = ["star_job", "eos", "kap", "controls", "colors", "pgstar"]
 
 
 EXPERIMENTS: Dict[str, Dict[str, Any]] = {
@@ -20,22 +26,20 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "stage": 0,
         "base": "inlists/inlist_00_solar_prep",
         "star_job": {
-            "save_model_filename": "'solar_2p00Gyr.mod'",
+            "save_model_filename": "'../../models/solar_2p00Gyr.mod'",
         },
         "controls": {
             "max_age": "2.00d9",
-            "logs_directory": "'LOGS_prep_solar_2p0Gyr'",
         },
     },
     "prep_solar_4p57Gyr": {
         "stage": 0,
         "base": "inlists/inlist_00_solar_prep",
         "star_job": {
-            "save_model_filename": "'solar_4p57Gyr.mod'",
+            "save_model_filename": "'../../models/solar_4p57Gyr.mod'",
         },
         "controls": {
             "max_age": "4.57d9",
-            "logs_directory": "'LOGS_prep_solar_4p57Gyr'",
         },
     },
 
@@ -46,7 +50,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "controls": {
             "x_integer_ctrl(1)": "0",
             "x_ctrl(1)": "0.0d0",
-            "logs_directory": "'LOGS_s1_ctrl_unperturbed'",
         },
     },
     "s1_flux_0p01": {
@@ -56,7 +59,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "2",
             "x_ctrl(1)": "0.01d0",
             "x_ctrl(2)": "10.0d0",
-            "logs_directory": "'LOGS_s1_flux_0p01'",
         },
     },
     "s1_flux_0p10": {
@@ -66,7 +68,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "2",
             "x_ctrl(1)": "0.10d0",
             "x_ctrl(2)": "10.0d0",
-            "logs_directory": "'LOGS_s1_flux_0p10'",
         },
     },
     "s1_flux_0p50": {
@@ -76,7 +77,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "2",
             "x_ctrl(1)": "0.50d0",
             "x_ctrl(2)": "10.0d0",
-            "logs_directory": "'LOGS_s1_flux_0p50'",
         },
     },
     "s1_flux_1p00": {
@@ -86,7 +86,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "2",
             "x_ctrl(1)": "1.00d0",
             "x_ctrl(2)": "10.0d0",
-            "logs_directory": "'LOGS_s1_flux_1p00'",
         },
     },
     "s1_flux_2p00": {
@@ -96,7 +95,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "2",
             "x_ctrl(1)": "2.00d0",
             "x_ctrl(2)": "10.0d0",
-            "logs_directory": "'LOGS_s1_flux_2p00'",
         },
     },
     "s1_flux_5p00": {
@@ -107,7 +105,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_ctrl(1)": "5.00d0",
             "x_ctrl(2)": "10.0d0",
             "x_ctrl(11)": "1.0d4",
-            "logs_directory": "'LOGS_s1_flux_5p00'",
         },
     },
     "s1_flux_10p0": {
@@ -118,7 +115,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_ctrl(1)": "10.0d0",
             "x_ctrl(2)": "10.0d0",
             "x_ctrl(11)": "5.0d4",
-            "logs_directory": "'LOGS_s1_flux_10p0'",
         },
     },
 
@@ -130,7 +126,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "4",
             "x_ctrl(1)": "1.00d0",
             "x_ctrl(3)": "1.00d0",
-            "logs_directory": "'LOGS_s1_bc_guillot_g1'",
         },
     },
     "s1_bc_guillot_g0p1": {
@@ -140,7 +135,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "4",
             "x_ctrl(1)": "1.00d0",
             "x_ctrl(3)": "0.10d0",
-            "logs_directory": "'LOGS_s1_bc_guillot_g0p1'",
         },
     },
     "s1_depth_1e5": {
@@ -150,7 +144,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "2",
             "x_ctrl(1)": "1.00d0",
             "x_ctrl(2)": "1.0d5",
-            "logs_directory": "'LOGS_s1_depth_1e5'",
         },
     },
     "s1_depth_1e9_radiative": {
@@ -160,11 +153,10 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "2",
             "x_ctrl(1)": "1.00d0",
             "x_ctrl(2)": "1.0d9",
-            "logs_directory": "'LOGS_s1_depth_1e9_radiative'",
         },
     },
 
-    # --- Stage 2: Passive Mirror Starboost (1 Msun & 0.25 Msun M-dwarf refutation) ---
+    # --- Stage 2: Passive Mirror Starboost (1 Msun & 0.25 Msun M-dwarf refutation + active contrast) ---
     "s2_solar_mirror_f0p50": {
         "stage": 2,
         "base": "inlists/inlist_01_steady_heat_flux",
@@ -172,7 +164,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "3",
             "x_ctrl(1)": "0.50d0",
             "x_ctrl(11)": "1.0d4",
-            "logs_directory": "'LOGS_s2_solar_mirror_f0p50'",
         },
     },
     "s2_solar_mirror_f0p85": {
@@ -182,7 +173,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "3",
             "x_ctrl(1)": "0.85d0",
             "x_ctrl(11)": "5.0d4",
-            "logs_directory": "'LOGS_s2_solar_mirror_f0p85'",
         },
     },
     "s2_solar_polar_s0p85": {
@@ -193,7 +183,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_ctrl(1)": "0.85d0",
             "x_ctrl(3)": "-1.0d0",
             "x_ctrl(11)": "5.0d4",
-            "logs_directory": "'LOGS_s2_solar_polar_s0p85'",
         },
     },
     "s2_mdwarf_ctrl": {
@@ -203,7 +192,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "0",
             "x_ctrl(1)": "0.0d0",
             "max_age": "1.5d10",
-            "logs_directory": "'LOGS_s2_mdwarf_ctrl'",
         },
     },
     "s2_mdwarf_polar_s0p85": {
@@ -214,7 +202,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_ctrl(1)": "0.85d0",
             "x_ctrl(3)": "-1.0d0",
             "max_age": "1.5d10",
-            "logs_directory": "'LOGS_s2_mdwarf_polar_s0p85'",
         },
     },
     "s2_mdwarf_mirror_f0p85": {
@@ -224,7 +211,17 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
             "x_integer_ctrl(1)": "3",
             "x_ctrl(1)": "0.85d0",
             "max_age": "1.5d10",
-            "logs_directory": "'LOGS_s2_mdwarf_mirror_f0p85'",
+        },
+    },
+    "s2_mdwarf_active_1Lsun": {
+        "stage": 2,
+        "base": "inlists/inlist_04_mdwarf_starboost_test",
+        "controls": {
+            "x_integer_ctrl(1)": "1",
+            "x_ctrl(1)": "1.00d0",
+            "x_ctrl(2)": "10.0d0",
+            "x_ctrl(11)": "1.0d5",
+            "max_age": "1.5d10",
         },
     },
 
@@ -235,7 +232,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "controls": {
             "x_integer_ctrl(2)": "2",
             "x_ctrl(10)": "4.57d9",
-            "logs_directory": "'LOGS_s3_husbandry_isolum_4p57'",
         },
     },
     "s3_husbandry_isoirr_4p57": {
@@ -244,19 +240,17 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "controls": {
             "x_integer_ctrl(2)": "3",
             "x_ctrl(10)": "4.57d9",
-            "logs_directory": "'LOGS_s3_husbandry_isoirr_4p57'",
         },
     },
     "s3_husbandry_isolum_2p0": {
         "stage": 3,
         "base": "inlists/inlist_02_husbandry_closed_loop",
         "star_job": {
-            "load_model_filename": "'solar_2p00Gyr.mod'",
+            "load_model_filename": "'../../models/solar_2p00Gyr.mod'",
         },
         "controls": {
             "x_integer_ctrl(2)": "2",
             "x_ctrl(10)": "2.00d9",
-            "logs_directory": "'LOGS_s3_husbandry_isolum_2p0'",
         },
     },
     "s3_fast_lift_clean": {
@@ -264,15 +258,14 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "base": "inlists/inlist_02_husbandry_closed_loop",
         "controls": {
             "x_integer_ctrl(2)": "1",
-            "x_ctrl(4)": "3.0d-7",
-            "x_ctrl(5)": "0.10d0",
+            "x_ctrl(4)": "2.0d-8",
+            "x_ctrl(5)": "0.80d0",
             "x_ctrl(6)": "0.50d0",
             "x_ctrl(7)": "0.00d0",
             "x_ctrl(10)": "4.57d9",
-            "x_ctrl(11)": "1.0d4",
-            "max_age": "4.573d9",
-            "max_years_for_timestep": "5.0d3",
-            "logs_directory": "'LOGS_s3_fast_lift_clean'",
+            "x_ctrl(11)": "2.0d4",
+            "max_age": "4.62d9",
+            "max_years_for_timestep": "1.0d5",
         },
     },
     "s3_fast_lift_backheat": {
@@ -281,15 +274,29 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "controls": {
             "x_integer_ctrl(2)": "1",
             "x_ctrl(2)": "10.0d0",
-            "x_ctrl(4)": "3.0d-7",
-            "x_ctrl(5)": "0.10d0",
+            "x_ctrl(4)": "2.0d-8",
+            "x_ctrl(5)": "0.80d0",
             "x_ctrl(6)": "0.50d0",
             "x_ctrl(7)": "0.25d0",
             "x_ctrl(10)": "4.57d9",
-            "x_ctrl(11)": "1.0d4",
+            "x_ctrl(11)": "2.0d4",
+            "max_age": "4.62d9",
+            "max_years_for_timestep": "1.0d5",
+        },
+    },
+    "s3_ext_adiabatic_lift": {
+        "stage": 3,
+        "base": "inlists/inlist_02_husbandry_closed_loop",
+        "controls": {
+            "x_integer_ctrl(2)": "1",
+            "x_ctrl(4)": "1.5d-7",
+            "x_ctrl(5)": "10.0d0",
+            "x_ctrl(6)": "0.50d0",
+            "x_ctrl(7)": "0.00d0",
+            "x_ctrl(10)": "4.57d9",
+            "x_ctrl(11)": "5.0d3",
             "max_age": "4.573d9",
             "max_years_for_timestep": "5.0d3",
-            "logs_directory": "'LOGS_s3_fast_lift_backheat'",
         },
     },
     "s3_sirius_ctrl": {
@@ -297,7 +304,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "base": "inlists/inlist_03_spinup_and_lift",
         "controls": {
             "x_integer_ctrl(3)": "0",
-            "logs_directory": "'LOGS_s3_sirius_ctrl'",
         },
     },
     "s3_sirius_spinup": {
@@ -306,7 +312,6 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "controls": {
             "x_integer_ctrl(3)": "1",
             "x_logical_ctrl(1)": ".false.",
-            "logs_directory": "'LOGS_s3_sirius_spinup'",
         },
     },
     "s3_sirius_spin_and_lift": {
@@ -315,53 +320,83 @@ EXPERIMENTS: Dict[str, Dict[str, Any]] = {
         "controls": {
             "x_integer_ctrl(3)": "1",
             "x_logical_ctrl(1)": ".true.",
-            "x_ctrl(5)": "0.02d0",
+            "x_ctrl(5)": "0.20d0",
             "x_ctrl(6)": "0.50d0",
-            "logs_directory": "'LOGS_s3_sirius_spin_and_lift'",
         },
     },
 }
 
 
-def render_inlist(name: str, spec: Dict[str, Any]) -> str:
-    base = spec["base"]
-    sj_overrides = spec.get("star_job", {})
-    ct_overrides = spec.get("controls", {})
+def parse_base_inlist(path: pathlib.Path) -> Dict[str, List[Tuple[str, str]]]:
+    sections: Dict[str, List[Tuple[str, str]]] = {k: [] for k in NAMELIST_ORDER}
+    cur = None
+    for raw in path.read_text().splitlines():
+        line = raw.split("!", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("&"):
+            cur = line[1:].strip().lower()
+            sections.setdefault(cur, [])
+            continue
+        if line.startswith("/"):
+            cur = None
+            continue
+        if cur is not None and "=" in line:
+            k, v = line.split("=", 1)
+            sections[cur].append((k.strip(), v.strip()))
+    return sections
 
-    lines = [
-        f"! Auto-generated wrapper inlist for experiment: {name}",
-        "&star_job",
-        "   read_extra_star_job_inlist(1) = .true.",
-        f"   extra_star_job_inlist_name(1) = '{base}'",
-    ]
-    for k, v in sj_overrides.items():
-        lines.append(f"   {k} = {v}")
-    lines += [
-        "/",
-        "&eos",
-        "/",
-        "&kap",
-        "   read_extra_kap_inlist(1) = .true.",
-        f"   extra_kap_inlist_name(1) = '{base}'",
-        "/",
-        "&controls",
-        "   read_extra_controls_inlist(1) = .true.",
-        f"   extra_controls_inlist_name(1) = '{base}'",
-    ]
-    for k, v in ct_overrides.items():
-        lines.append(f"   {k} = {v}")
-    lines += ["/", ""]
-    return "\n".join(lines)
+
+def render_merged_inlist(work_dir: pathlib.Path, name: str, spec: Dict[str, Any]) -> str:
+    sections = parse_base_inlist(work_dir / spec["base"])
+
+    # Normalize paths for execution inside work_dir / "runs" / <name>/
+    sj_map = dict(sections.get("star_job", []))
+    if "history_columns_file" in sj_map:
+        sj_map["history_columns_file"] = "'../../history_columns.list'"
+    if "profile_columns_file" in sj_map:
+        sj_map["profile_columns_file"] = "'../../profile_columns.list'"
+    if "load_model_filename" in sj_map and sj_map["load_model_filename"] == "'solar_4p57Gyr.mod'":
+        sj_map["load_model_filename"] = "'../../models/solar_4p57Gyr.mod'"
+    if "save_model_filename" in sj_map and sj_map["save_model_filename"] == "'solar_4p57Gyr.mod'":
+        sj_map["save_model_filename"] = "'../../models/solar_4p57Gyr.mod'"
+    for k, v in spec.get("star_job", {}).items():
+        sj_map[k] = v
+    sections["star_job"] = list(sj_map.items())
+
+    ct_map = dict(sections.get("controls", []))
+    ct_map["log_directory"] = "'LOGS'"
+    ct_map["photo_directory"] = "'photos'"
+    for k, v in spec.get("controls", {}).items():
+        if k == "log_directory":
+            continue
+        ct_map[k] = v
+    sections["controls"] = list(ct_map.items())
+
+    out = [f"! Self-contained merged MESA r26.04.1 inlist for experiment: {name}"]
+    for sec in NAMELIST_ORDER:
+        out.append(f"&{sec}")
+        for k, v in sections.get(sec, []):
+            out.append(f"   {k} = {v}")
+        out.append("/")
+        out.append("")
+    return "\n".join(out)
 
 
 def run_one(work_dir: pathlib.Path, name: str, omp_threads: int) -> Dict[str, Any]:
-    run_dir = work_dir / "runs"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    inlist_path = run_dir / f"inlist_{name}"
-    log_path = run_dir / f"{name}.out"
-    pid_path = run_dir / f"{name}.pid"
+    models_dir = work_dir / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
 
-    inlist_path.write_text(render_inlist(name, EXPERIMENTS[name]))
+    job_dir = work_dir / "runs" / name
+    job_dir.mkdir(parents=True, exist_ok=True)
+    inlist_path = job_dir / "inlist"
+    log_path = job_dir / "run.out"
+    pid_path = job_dir / "run.pid"
+    restart_marker = job_dir / "restart_photo"
+    if restart_marker.exists():
+        restart_marker.unlink()
+
+    inlist_path.write_text(render_merged_inlist(work_dir, name, EXPERIMENTS[name]))
 
     env = os.environ.copy()
     env["OMP_NUM_THREADS"] = str(omp_threads)
@@ -369,8 +404,8 @@ def run_one(work_dir: pathlib.Path, name: str, omp_threads: int) -> Dict[str, An
     t0 = time.time()
     with open(log_path, "wb") as logf:
         proc = subprocess.Popen(
-            [str(work_dir / "starkeeper_mesa"), str(inlist_path.relative_to(work_dir))],
-            cwd=str(work_dir),
+            [str(work_dir / "starkeeper_mesa"), "inlist"],
+            cwd=str(job_dir),
             stdin=subprocess.DEVNULL,
             stdout=logf,
             stderr=subprocess.STDOUT,
@@ -384,6 +419,17 @@ def run_one(work_dir: pathlib.Path, name: str, omp_threads: int) -> Dict[str, An
         pid_path.unlink()
     except OSError:
         pass
+
+    # Verify MESA actually evolved and wrote history.data + clean termination code
+    hist_ok = (job_dir / "LOGS" / "history.data").exists()
+    out_tail = ""
+    if log_path.exists():
+        raw_bytes = log_path.read_bytes()
+        out_tail = raw_bytes[-8192:].decode("utf-8", errors="replace")
+    term_ok = ("termination code:" in out_tail) and ("Failed while trying to read" not in out_tail)
+    if rc == 0 and (not hist_ok or not term_ok):
+        rc = 2
+
     return {"name": name, "rc": rc, "seconds": dt, "log": str(log_path)}
 
 
@@ -397,6 +443,8 @@ def main() -> None:
     args = ap.parse_args()
 
     work_dir = pathlib.Path(args.work_dir).resolve()
+    (work_dir / "runs").mkdir(parents=True, exist_ok=True)
+
     selected: List[str] = []
     for name, spec in EXPERIMENTS.items():
         if args.only and name not in args.only:
@@ -405,25 +453,35 @@ def main() -> None:
             continue
         selected.append(name)
 
-    # Ensure stage 0 runs complete before stages >= 1
     by_stage: Dict[int, List[str]] = {}
     for name in selected:
         st = EXPERIMENTS[name]["stage"]
         by_stage.setdefault(st, []).append(name)
 
-    summary: List[Dict[str, Any]] = []
+    summary_path = work_dir / "runs" / "sweep_summary.json"
+    summary: Dict[str, Dict[str, Any]] = {}
+    if summary_path.exists():
+        try:
+            for item in json.loads(summary_path.read_text()):
+                summary[item["name"]] = item
+        except Exception:
+            pass
+
     for st in sorted(by_stage):
         batch = by_stage[st]
         print(f"=== Stage {st}: running {len(batch)} experiments (jobs={args.jobs}, omp={args.omp_threads}) ===", flush=True)
+        stage_failed = False
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
             futs = {pool.submit(run_one, work_dir, name, args.omp_threads): name for name in batch}
             for fut in concurrent.futures.as_completed(futs):
                 res = fut.result()
-                summary.append(res)
+                summary[res["name"]] = res
                 print(f"  [{res['name']}] rc={res['rc']} ({res['seconds']}s)", flush=True)
-
-    out_json = work_dir / "runs" / "sweep_summary.json"
-    out_json.write_text(json.dumps(summary, indent=2) + "\n")
+                if res["rc"] != 0:
+                    stage_failed = True
+        summary_path.write_text(json.dumps(list(summary.values()), indent=2) + "\n")
+        if stage_failed:
+            raise SystemExit(f"Stage {st} had non-zero exit codes; stopping.")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 ! Experiment 1 (START.md first hard problem):
 ! Steady external heat flux on a 1.0 Msun Sun-like star starting at age 4.57 Gyr,
 ! evolving across thermal (10^3 - 10^8 yr) and nuclear (4.57 -> 10.5 Gyr) timescales.
-! Override x_integer_ctrl(1), x_ctrl(1..3), logs_directory per run in a wrapper inlist.
+! Note: scripts/run_sweep.py merges per-run overrides directly into isolated job inlists
+! (MESA's read_extra_*_inlist stores parent controls before included files).
 
 &star_job
    load_saved_model = .true.
@@ -43,5 +44,11 @@
    profile_interval = 100
    history_interval = 1
    terminal_interval = 50
-   logs_directory = 'LOGS_01_steady_flux_1p0'
+   log_directory = 'LOGS_01_steady_flux_1p0'
 / ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist

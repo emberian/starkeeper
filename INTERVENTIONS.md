@@ -98,13 +98,13 @@ column_depth_for_irradiation = 100d0  ! Sigma_irr [g cm^-2]
 
 To treat arbitrary external fluxes ($\xi \in [10^{-3}, 10^2]$) and arbitrary deposition depths — from chromospheric/photospheric absorption ($\Sigma_{\rm dep} \sim 1\text{–}10\,\mathrm{g\,cm^{-2}}$) down to deep resonant/relativistic particle or opacity-window heating in the convective zone ($\Sigma_{\rm dep} \sim 10^5\,\mathrm{g\,cm^{-2}}$) or radiative tachocline ($\Sigma_{\rm dep} \sim 10^9\,\mathrm{g\,cm^{-2}}$) — we implement `other_energy_implicit` using MESA's `auto_diff_real_star_order1`.
 
-Let $y_k^{\rm top} = \frac{M_* - m_k}{4\pi R_1^2}$ and $y_k^{\rm bot} = \frac{M_* - m_k + \mathrm{dm}_k}{4\pi R_1^2}$ be the column depths ($\mathrm{g\,cm^{-2}}$) at the outer and inner faces of cell $k$, with characteristic attenuation column $\Sigma_{\rm dep} > 0$ (truncated cleanly at $y_{\max} = 20\,\Sigma_{\rm dep}$ where $e^{-20} = 2\times 10^{-9}$). The exact cell-conservative energy deposition rate ($\mathrm{erg\,g^{-1}\,s^{-1}}$) is:
-$$\epsilon_{{\rm ext},k} = \frac{L_{\rm ext}}{\mathrm{dm}_k} \frac{\exp(-y_k^{\rm top}/\Sigma_{\rm dep}) - \exp(-y_k^{\rm bot}/\Sigma_{\rm dep})}{1 - \exp(-y_{\max}/\Sigma_{\rm dep})},$$
+Let $y_1^{\rm top} = 0$ and $y_k^{\rm bot} = y_k^{\rm top} + \frac{\mathrm{dm}_k}{4\pi r_k^2} = y_{k+1}^{\rm top}$ be the consecutive spherical radial column depths ($\mathrm{g\,cm^{-2}}$) across shells $k = 1, \dots, \mathrm{nz}$, with characteristic attenuation column $\Sigma_{\rm dep} > 0$ (truncated at $y_{\max} = 25\,\Sigma_{\rm dep}$, normalized by $N = 1 - \exp(-\min(y_{\max}, y_{\rm center})/\Sigma_{\rm dep})$). Because $y_{k+1}^{\rm top} \equiv y_k^{\rm bot}$ identically at every interface, the telescoping cell weights $w_k = N^{-1}[\exp(-y_k^{\rm top}/\Sigma_{\rm dep}) - \exp(-y_k^{\rm bot}/\Sigma_{\rm dep})]$ sum to unity to machine precision at arbitrary $\Sigma_{\rm dep}$ ($1$ to $10^9\,\mathrm{g\,cm^{-2}}$):
+$$\epsilon_{{\rm ext},k} = \frac{P_{\rm in}\,w_k}{\mathrm{dm}_k},$$
 where:
-- **Mode C1 (Fixed external power $L_{\rm ext}$, e.g. laser/reactor array of constant wattage)**: $L_{\rm ext}$ is constant across the Newton step; `s% L(1)` equals $L_{\rm int} + L_{\rm ext}$ and `s% Teff` **directly equals the true bolometric $T_{\rm eff,obs}$** because all heat is injected interior to $k=1$.
+- **Mode C1 (Fixed external power $P_{\rm in} = L_{\rm ext}$, e.g. laser/reactor array of constant wattage)**: $L_{\rm ext}$ is independent of $R_1$; `s% L(1)` equals $L_{\rm int} + L_{\rm ext}$ and `s% Teff` **directly equals the true bolometric $T_{\rm eff,obs}$** because all heat is injected interior to $k=1$.
 - **Mode C2 (Fixed external flux $\overline{F}_{\rm ext} = \sigma T_{\rm bath}^4$, e.g. radiation bath or constant-intensity beam)**:
-  $$L_{\rm ext}(R_1) = 4\pi R_1^2 \overline{F}_{\rm ext}.$$
-  For deposition concentrated in the thin outer layers where $r_k \approx R_1$, we construct `R_ad` with `R_ad%val = s% r(k)` and `R_ad%d1Array(i_lnR_00) = s% r(k)`, so `L_ext_ad = 4d0 * pi * R_ad * R_ad * F_ext` carries the **exact analytical Jacobian term** $\frac{\partial \epsilon_{{\rm ext},k}}{\partial \ln r_k} = +2\epsilon_{{\rm ext},k}$ directly into `hydro_energy.f90`!
+  $$P_{\rm in}(R_1) = 4\pi R_1^2 \overline{F}_{\rm ext}.$$
+  We populate the exact 3-cell hydrodynamic stencil derivatives (`i_lnR_00` on cell $k$ for shell optical-thickness stretching $\partial(\Delta\tau_k)/\partial\ln r_k = -2\Delta\tau_k$, plus $\partial P_{\rm in}/\partial\ln R_1 = 2 P_{\rm in}$ in `i_lnR_00` at $k=1$ and `i_lnR_m1` at $k=2$) directly inside `other_energy_implicit`.
 
 ---
 
@@ -112,11 +112,10 @@ where:
 
 ### 2.1 Isotropic / Cold-Mirrored Shell Feedback ($0 \le f < 1$)
 
-A cold specularly reflecting swarm covering solid-angle fraction $f = 1 - t$ returns fraction $f$ of the star's total emergent luminosity $L_1$ back to the star. In radiation-field steady state (photon flight time $\sim R_{\rm swarm}/c \sim \text{minutes} \ll \Delta t_{\rm MESA}$), $L_1 = L_{\rm int} + L_{\rm ext}$ and $L_{\rm ext} = f L_1$, hence:
-$$L_{\rm ext} = \frac{f}{1 - f}\,L_{\rm int}, \qquad L_1 = \frac{1}{1 - f}\,L_{\rm int}, \qquad L_{\rm escaped} = t\,L_1 = L_{\rm int}.$$
-
-- **Implicit MESA formulation (`other_energy_implicit`)**: Let $k_{\rm base}$ be the first cell below the shallow deposition layer ($\Sigma_{\rm dep} \sim 10\,\mathrm{g\,cm^{-2}}$). Using `L_base_ad` at $k_{\rm base}$ (or `L_00` in single-cell photospheric injection $k=1$: $L_1 - L_2 = \mathrm{dm}_1 \epsilon_1$ with $\epsilon_1 = \frac{f}{1-f}\frac{L_2}{\mathrm{dm}_1}$, where `L2` is `shift_p1` of `L_00`, i.e., `d1Array(i_L_p1) = f / ((1d0 - f) * s% dm(1))`!), the geometric-series reflection feedback is solved **implicitly inside every Newton step**.
-- **Why Huston & Wright (2022) destabilized above $f = 0.25$**: Evaluating $L_{\rm ext} = \frac{f}{1-f}(2 L_2^{(n)} - L_2^{(n-1)})$ explicitly in `other_energy` creates a finite-difference amplification factor $\frac{2f}{1-f}$ across steps; for $f > 1/3$, $\frac{2f}{1-f} > 1$, exciting period-2 luminosity oscillations. Implicit Jacobian coupling (`i_L_p1`) removes this numerical instability completely, leaving only the genuine physical Kelvin–Helmholtz response as $f \to 1$.
+A cold specularly reflecting swarm covering solid-angle fraction $f = 1 - t$ returns fraction $f$ of the star's actual emergent luminosity $L_1$ back to the star: $L_{\rm ext} = f L_1$. In cell $k = 1$, the exact instantaneous reflection source is:
+$$\epsilon_{{\rm mirror},1} = \frac{f\,\max(0, L_1)}{\mathrm{dm}_1}, \qquad \frac{\partial \epsilon_{{\rm mirror},1}}{\partial L_1} = \frac{f}{\mathrm{dm}_1} \;\;(\texttt{d1Array(i\_L\_00)}),$$
+which enforces $(1 - f) L_1 = L_2 + D_1$ (where $D_1$ collects first-cell gravothermal and nuclear terms) **even during rapid Kelvin–Helmholtz transients**, with $L_{\rm escaped} = (1 - f) L_1$ and zero outward mirror waste IR for a lossless reflector.
+- **Comparison with Huston & Wright (2022, §§2.3–2.4 & §7)**: Huston & Wright injected $\frac{f}{1-f}(2 L_2^{(n)} - L_2^{(n-1)})$ explicitly in `other_energy`, requiring onset ramping above $f = 0.25$ and omitting the extrapolator for their $f = 0.50$ low-mass models. Evaluating $f L_1 / \mathrm{dm}_1$ implicitly inside `other_energy_implicit` with exact on-diagonal `i_L_00` Jacobian coupling allows clean, un-extrapolated convergence up to $f = 0.85\text{–}0.95$.
 
 ### 2.2 Anisotropic Polar-Reflector Starboost (`Starbooster` / Henson Geometry)
 
@@ -138,9 +137,11 @@ where $\eta_{\rm lift} \in (0, 1]$ is end-to-end lifting efficiency and $f_{\rm 
 
 If the lifting infrastructure harvests fraction $\alpha_{\rm harv} \in (0, 1]$ of the star's bolometric output $L_{\rm bol,out}$, the **energy-limited starlifting rate** is:
 $$|\dot{M}_{\rm lift}| = \min\!\left(|\dot{M}_{\rm cmd}|,\; \frac{\eta_{\rm lift}\,\alpha_{\rm harv}\,L_{\rm bol,out}}{\Delta\phi_{\rm eff}}\right).$$
-For a present-day $1\,M_\odot$ star ($\Delta\phi_{\rm eff} = G M_\odot / R_\odot = 1.908\times 10^{15}\,\mathrm{erg\,g^{-1}}$):
-$$|\dot{M}_{\max}| = 3.175\times 10^{-5}\,\eta_{\rm lift}\,\alpha_{\rm harv}\left(\frac{L_*}{L_\odot}\right)\left(\frac{R_*}{R_\odot}\right)\left(\frac{M_\odot}{M_*}\right)\,M_\odot\,\mathrm{yr}^{-1}.$$
-At $\eta_{\rm lift}\alpha_{\rm harv} = 0.10$, $|\dot{M}_{\max}| = 3.18\times 10^{-6}\,M_\odot\,\mathrm{yr}^{-1}$ ($\tau_{\rm lift} = M_\odot/|\dot{M}_{\max}| \approx 3.1\times 10^5\,\mathrm{yr}$, roughly $10^{-2}$ of $\tau_{\rm KH}$!).
+For a present-day $1\,M_\odot$ star ($\Delta\phi_{\rm eff} = G M_\odot / R_\odot = 1.9076\times 10^{15}\,\mathrm{erg\,g^{-1}}$):
+$$|\dot{M}_{\max}| = 3.185\times 10^{-8}\,\eta_{\rm lift}\,\alpha_{\rm harv}\left(\frac{L_*}{L_\odot}\right)\left(\frac{R_*}{R_\odot}\right)\left(\frac{M_\odot}{M_*}\right)\,M_\odot\,\mathrm{yr}^{-1}.$$
+Notice the fundamental Kelvin–Helmholtz identity for escape from $R_*$ to infinity:
+$$\tau_{\dot{M},\min} \equiv \frac{M_*}{|\dot{M}_{\max}|} = \frac{G M_*^2 / R_*}{\eta_{\rm lift}\,\alpha_{\rm harv}\,L_*} = \frac{\tau_{\rm KH}}{\eta_{\rm lift}\,\alpha_{\rm harv}}.$$
+At $\eta_{\rm lift}\alpha_{\rm harv} = 0.10$, $|\dot{M}_{\max}| = 3.185\times 10^{-9}\,M_\odot\,\mathrm{yr}^{-1}$ ($\tau_{\dot{M}} = 314\,\mathrm{Myr}$); even at the thermodynamic ceiling $\eta_{\rm lift}\alpha_{\rm harv} = 1$, $\tau_{\dot{M},\min} = \tau_{\rm KH} = 31.4\,\mathrm{Myr}$. **An engineer funding escape to infinity solely from the target star's own luminosity ($\eta_{\rm lift}\alpha_{\rm harv} \le 1$) can never enter the adiabatic mass-loss regime $\tau_{\dot{M}} \ll \tau_{\rm KH}$**; rapid Myr-timescale disassembly requires either an external power source ($\alpha_{\rm harv} > 1$, e.g. an external Dyson–Nicoll laser array or relativistic black-hole engine), launch into low bound orbit rather than infinity, or stored primordial rotational kinetic energy near break-up.
 
 ### 3.2 Parasitic thermal back-heating during laser/magnetic starlifting
 
@@ -153,7 +154,7 @@ In MESA, `other_wind` (or `other_adjust_mdot`) sets `s% mstar_dot = -Mdot_lift` 
 1. **Advective mass-stripping Courant limit in `adjust_mass`**: MESA's Lagrangian mass-relabeling algorithm (`star/private/adjust_mass.f90`) splits the star into a homologous inner region ($q \le q_{\rm match}$) and an Eulerian-advected outer region ($q > q_{\rm match}$). If $|\dot{M}|\Delta t$ exceeds the mass of the outer non-homologous region ($\sim 10^{-3}\,M_*$), `adjust_mass` fails to bracket conservation of species or generates huge `eps_mdot` spikes. **Required timestep cap**: enforce $\Delta t \le f_{\Delta M} \frac{M_*}{|\dot{M}_{\rm lift}|}$ with $f_{\Delta M} \le 10^{-3}$ (`delta_mdot_limit`, `max_years_for_timestep`, or `s% max_timestep` in `extras_check_model`).
 2. **Adiabatic vs. Kelvin–Helmholtz response bifurcation**:
    - Slow lifting ($\tau_{\dot{M}} \equiv M_*/|\dot{M}| \gg \tau_{\rm KH} \approx 30\,\mathrm{Myr}$, e.g. Lazarus-star husbandry at $|\dot{M}| \sim 2\times 10^{-11}\,M_\odot\,\mathrm{yr}^{-1}$): the star stays in thermal equilibrium along the ZAMS/MS homology relation $L \propto M^{4.5}$, $R \propto M^{0.8}$, shrinking smoothly with step sizes $\Delta t \sim 5\text{–}20\,\mathrm{Myr}$ (~500 steps per $10\,\mathrm{Gyr}$, ~25 CPU-seconds).
-   - Fast energy-limited lifting ($\tau_{\dot{M}} \sim 0.3\text{–}3\,\mathrm{Myr} \ll \tau_{\rm KH}$, e.g. rapid Sirius A or hypernode disassembly): the radiative interior expands **adiabatically** ($R_{\rm ad} \propto M^{\zeta_S}$ with $\zeta_S > 0$ for radiative stars, $\zeta_S \approx -1/3$ for convective stars!), driving $\epsilon_{\rm grav}$ to dominate $L_{\rm nuc}$, cooling the core on a Myr timescale, and requiring $\Delta t \sim 10^2\text{–}10^3\,\mathrm{yr}$ ($10^3\text{–}10^4$ steps, several CPU-minutes).
+   - Externally powered fast lifting ($\tau_{\dot{M}} \sim 1\text{–}7\,\mathrm{Myr} < \tau_{\rm KH}$, requiring $\alpha_{\rm harv} > 1$ external power): a radiative-interior star with positive adiabatic mass–radius exponent ($\zeta_S \equiv (\partial \ln R/\partial \ln M)_S > 0$) contracts adiabatically while a fully convective star ($\zeta_S \approx -1/3$) expands; in both cases $|\epsilon_{\rm grav}|$ rivals $L_{\rm nuc}$, decompressing and cooling the core on a Myr timescale and requiring $\Delta t \sim 10^3\,\mathrm{yr}$.
 3. **Composition-discontinuity surfacing**: When stripping removes $> 0.02\,M_\odot$ from an evolved $1\,M_\odot$ star, first $\mathrm{^7Li}$-depleted plasma ($T > 2.5\times 10^6\,\mathrm{K}$) reaches the photosphere; when stripping removes $> 0.4\text{–}0.7\,M_\odot$, $\mathrm{^4He}$-enriched and CNO-processed core layers surface, jumping mean molecular weight $\mu$ and Rosseland opacity $\kappa$ at $k=1$. Standard `atm_table` tables (fixed solar $Y$) become inconsistent once surface $Y > 0.35$; `atm_option = 'T_tau'` with iterated OPAL/Ferguson opacities remains valid at arbitrary $(X, Y, Z)$.
 
 ---
@@ -166,7 +167,7 @@ With `rotation_flag = .true.`, MESA evolves shellular angular velocity $\Omega_k
 $$\Omega_{\rm crit}^2 = (1 - \Gamma_{\rm Edd})\,\frac{G M_*}{R_{\rm eq}^3}, \qquad R_{\rm eq} \to \frac{3}{2} R_{\rm pol} \;\;\text{as}\;\; \omega \equiv \frac{\Omega_{\rm surf}}{\Omega_{\rm crit}} \to 1.$$
 
 An orbital ring of magnetic accelerators couples to the outer envelope mass fraction $\Delta q_{\rm mag}$ ($1 - q_k \le \Delta q_{\rm mag}$), applying torque $\dot{J}_{\rm ext}$ clamped smoothly as $\Omega_k$ approaches target fraction $\omega_{\rm target} \in (0, 0.98)$ of $\Omega_{\rm crit}$:
-$$\dot{j}_{{\rm ext},k} = \frac{\dot{J}_0}{\Delta M_{\rm mag}}\,W_{\rm mag}(q_k)\,\max\!\left(0,\, 1 - \frac{\Omega_k}{\omega_{\rm target}\Omega_{\rm crit}}\right), \qquad \Delta M_{\rm mag} = \sum_m \mathrm{dm}_m W_{\rm mag}(q_m),$$
+$$\dot{j}_{{\rm ext},k} = \frac{\dot{J}_0}{\Delta M_{\rm mag}}\,W_{\rm mag}(q_k)\,\max\!\left(0,\, 1 - \frac{\Omega_k}{\omega_{\rm target}\Omega_{\rm crit}}\right), \qquad \Delta M_{\rm mag} = \sum_m \mathrm{dm}_{{\rm bar},m} W_{\rm mag}(q_m),$$
 with exact implicit tridiagonal Jacobian diagonal entry in `other_torque_implicit`:
 $$\texttt{s\% d\_extra\_jdot\_domega\_00(k)} = -\frac{\dot{J}_0}{\Delta M_{\rm mag}\,\omega_{\rm target}\Omega_{\rm crit}}\,W_{\rm mag}(q_k) \quad (\text{for } \Omega_k < \omega_{\rm target}\Omega_{\rm crit}).$$
 
@@ -206,12 +207,12 @@ At $t \ge t_{\rm start}$ (e.g. $t_{\rm start} = 4.57\,\mathrm{Gyr}$ for modern S
 
 Because removing mass $\delta M < 0$ reduces nuclear luminosity on the Kelvin–Helmholtz timescale ($\delta \ln L_{\rm eq} \approx \alpha_L \delta \ln M$ with $\alpha_L \approx 4.5$, but instantaneously produces positive/negative gravothermal transient $\epsilon_{\rm grav}$ on timescale $\tau_{\rm KH}$!), a naive high-gain instantaneous proportional controller on $L_{\rm surf}$ excites **Kelvin–Helmholtz over-lifting oscillations** (a genuine control-theoretic instability of stars: rapid mass loss causes transient adiabatic cooling $L_{\rm surf} < L_{\rm nuc}$, tricking an uncompensated sensor into *stopping* lifting until the star rebounds!).
 
-To guarantee asymptotic stability across both $\tau_{\rm KH} \sim 30\,\mathrm{Myr}$ and $\tau_{\rm nuc} \sim 10\,\mathrm{Gyr}$:
-1. **Core-equilibrium sensor**: Regulate either $L_{\rm bol,out}$ with gain crossover period $\tau_c > 3\tau_{\rm KH} \approx 10^8\,\mathrm{yr}$, or include feedforward on **nuclear luminosity** $L_{\rm nuc} = \texttt{s\% power\_nuc\_burn}$ (which responds directly to hydrostatic core decompression without surface $\epsilon_{\rm grav}$ phase lag!):
-   $$e(t) = \ln\!\left(\frac{L_{\rm nuc}(t)}{L_{\rm ref}}\right) + n_M \ln\!\left(\frac{M_*(t)}{M_{\rm ref}}\right) \qquad (n_M = 0 \text{ isoluminosity},\; n_M = 2 \text{ isoirradiance}).$$
-2. **Bounded PI + nuclear-aging feedforward law**:
-   $$|\dot{M}_{\rm cmd}(t_n)| = \mathrm{clip}\!\left(\dot{M}_{\rm ff}(M_*) + K_P\,e(t_n) + K_I\,I_n,\; 0,\; |\dot{M}_{\max,E}|\right), \qquad I_n = \mathrm{clip}\!\left(I_{n-1} + e(t_n)\Delta t_n,\; -I_{\max},\; I_{\max}\right),$$
-   with feedforward $\dot{M}_{\rm ff}(M_*) = \frac{M_*}{(\alpha_L + n_M)\,\tau_{\rm MS}(M_*)}$ ($\sim 3\times 10^{-11}\,M_\odot\,\mathrm{yr}^{-1}$ for $1\,M_\odot$), proportional gain $K_P = \frac{M_*}{(\alpha_L + n_M)\,\tau_c}$ ($\tau_c = 10^8\,\mathrm{yr}$), integral gain $K_I = \frac{K_P}{4\tau_c}$, and per-step slew limit $|\dot{M}_n - \dot{M}_{n-1}| \le 0.25\,|\dot{M}_{n-1}| + 10^{-12}\,M_\odot\,\mathrm{yr}^{-1}$.
+To guarantee asymptotic stability and zero steady-state bolometric offset across both $\tau_{\rm KH} \sim 30\,\mathrm{Myr}$ and $\tau_{\rm nuc} \sim 10\,\mathrm{Gyr}$:
+1. **Zero-offset bolometric integral + core-damped proportional error**: Capture unforced $(L_{\rm bol,0}, L_{\rm nuc,0}, M_0)$ at $t_{\rm start}$ (`L_nuc = Lsun * s% power_nuc_burn`). Integrate the exact observable invariant error $e_b(t)$ while damping the proportional channel with core nuclear luminosity $e_p(t)$ (both identically zero at $t_{\rm start}$):
+   $$e_b(t) = \ln\!\left(\frac{L_{\rm bol,out}(t)}{L_{\rm bol,0}}\right) + n_M \ln\!\left(\frac{M_*(t)}{M_0}\right), \qquad e_p(t) = \frac{1}{2} e_b(t) + \frac{1}{2}\left[\ln\!\left(\frac{L_{\rm nuc}(t)}{L_{\rm nuc,0}}\right) + n_M \ln\!\left(\frac{M_*(t)}{M_0}\right)\right].$$
+2. **Bounded PI + nuclear-aging feedforward law with conditional anti-windup**:
+   $$|\dot{M}_{\rm cmd}(t_n)| = \mathrm{clip}\!\left(\dot{M}_{\rm ff}(M_*) + K_P\,e_p(t_n) + K_I\,I_n,\; 0,\; |\dot{M}_{\max,E}|\right), \qquad I_n = \mathrm{clip}\!\left(I_{n-1} + e_b(t_n)\Delta t_n,\; -I_{\max},\; I_{\max}\right)$$
+   (freezing $I_n$ when the actuator is saturated in the windup direction), with feedforward $\dot{M}_{\rm ff}(M_*) = \frac{M_*}{(\alpha_L + n_M)\,\tau_{\rm MS}(M_*)}$ ($\sim 2.2\times 10^{-11}\,M_\odot\,\mathrm{yr}^{-1}$ for $1\,M_\odot$), proportional gain $K_P = \frac{M_*}{(\alpha_L + n_M)\,\tau_c}$ ($\tau_c = 10^8\,\mathrm{yr} > 3\tau_{\rm KH}$), integral gain $K_I = \frac{K_P}{4\tau_c}$, and per-step slew limit $|\dot{M}_n - \dot{M}_{n-1}| \le 0.25\,\max(\dot{M}_{\rm ff}, |\dot{M}_{n-1}|) + 10^{-12}\,M_\odot\,\mathrm{yr}^{-1}$.
 
 ---
 

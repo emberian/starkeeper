@@ -40,5 +40,11 @@
    profile_interval = 100
    history_interval = 1
    terminal_interval = 50
-   logs_directory = 'LOGS_04_mdwarf_polar_sail'
+   log_directory = 'LOGS_04_mdwarf_polar_sail'
 / ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist

@@ -34,5 +34,11 @@
    profile_interval = 200
    history_interval = 1
    terminal_interval = 50
-   logs_directory = 'LOGS_00_solar_prep'
+   log_directory = 'LOGS_00_solar_prep'
 / ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist
