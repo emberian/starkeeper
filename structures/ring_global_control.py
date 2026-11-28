@@ -125,7 +125,7 @@ def global_mode(n, soft, data):
     return dict(n=n, stationary_head_gain=static_gain, resonant_ripple_variance_m2=var,
                 linewidth_over_separation_or_weather_corner=separation, max_rate_per_year=fast.real*scale*Julian_year,
                 oscillation_rad_per_year=abs(fast.imag)*scale*Julian_year,
-                period_scale_yr=1/(abs(fast.real)*scale*Julian_year) if fast.real else None,
+                damping_or_growth_yr=1/(abs(fast.real)*scale*Julian_year) if fast.real else None,
                 min_rotating_static_omega2=float(min(np.linalg.eigvalsh(passive+kp*projector)))*scale**2,
                 slow_poles_units_Omega=[[v.real, v.imag] for v in sorted(roots,key=lambda v:v.imag)])
 

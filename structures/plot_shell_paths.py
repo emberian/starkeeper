@@ -31,15 +31,18 @@ def plot(directory):
         curve = sorted((r for r in limits if r["kind"] == kind), key=lambda r: float(r["delta_t"]))
         limit.semilogx([float(r["delta_t"]) for r in curve], [float(r["kappa"]) for r in curve],
                        label=name, lw=2, marker=marker, ms=4.5, color=color)
-    limit.set(xlabel=r"Initial imperfection $\delta/t$", ylabel="First fold / perfect-shell critical load",
+    limit.set(xlabel=r"Initial imperfection $\delta/t$", ylabel="Limit load / perfect-shell critical load",
               title="Imperfection sensitivity")
     for axis in (branch, limit):
         axis.spines[["right", "top"]].set_visible(False)
         axis.grid(axis="y", alpha=.18)
         axis.legend(frameon=False, fontsize=9)
-    fig.savefig(directory / "shell_fem_paths.svg", metadata={"Date": None})
+    destination = directory / "shell_fem_paths.svg"
+    fig.savefig(destination, metadata={"Date": None})
+    destination.write_text("\n".join(line.rstrip() for line in destination.read_text().splitlines())+"\n")
 
 
 if __name__ == "__main__":
     plt.rcParams["svg.hashsalt"] = "curved-shell"
+    plt.rcParams["svg.fonttype"] = "none"
     plot(Path(__file__).resolve().parent)

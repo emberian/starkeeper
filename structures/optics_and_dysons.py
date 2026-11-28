@@ -113,8 +113,8 @@ def argus():
         return (300 * area * collector / (4 * pi * distance**2)) / (h * c / wavelength)
 
     n1 = photons(1, m31, effective)
-    # One filled element with the whole array's mean throughput. The continent
-    # is an unresolved flux sum here. It spans many independent 1.93-m beams.
+    # One filled element with the whole array's mean throughput. The aggregate
+    # continent count sums over many independent 1.93-m resolution elements.
     n_continent = photons((1e6)**2, 1000 * LY, effective / stations)
     n_pixel = photons((1.22 * wavelength * 1000 * LY / element)**2,
                       1000 * LY, effective / stations)

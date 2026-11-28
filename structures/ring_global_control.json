@@ -12,7 +12,7 @@
       "linewidth_over_separation_or_weather_corner": 7.46015785648745e-06,
       "max_rate_per_year": -5.571702024435183e-06,
       "oscillation_rad_per_year": 0.7468611431043596,
-      "period_scale_yr": 179478.37045384216,
+      "damping_or_growth_yr": 179478.37045384216,
       "min_rotating_static_omega2": -2.5019659862369652e-30,
       "slow_poles_units_Omega": [
         [
@@ -40,7 +40,7 @@
       "linewidth_over_separation_or_weather_corner": 7.962792275830045e-05,
       "max_rate_per_year": -6.112440428993127e-06,
       "oscillation_rad_per_year": 0.4338570726521374,
-      "period_scale_yr": 163600.77641930085,
+      "damping_or_growth_yr": 163600.77641930085,
       "min_rotating_static_omega2": -1.2804378503761875e-16,
       "slow_poles_units_Omega": [
         [
@@ -68,7 +68,7 @@
       "linewidth_over_separation_or_weather_corner": 0.00010451920786613771,
       "max_rate_per_year": -4.416095420821307e-08,
       "oscillation_rad_per_year": 0.6778561073659432,
-      "period_scale_yr": 22644438.235757586,
+      "damping_or_growth_yr": 22644438.235757586,
       "min_rotating_static_omega2": 1.0458415216143064e-17,
       "slow_poles_units_Omega": [
         [
@@ -96,7 +96,7 @@
       "linewidth_over_separation_or_weather_corner": 0.00013783678886465607,
       "max_rate_per_year": -7.174606716593634e-08,
       "oscillation_rad_per_year": 1.0003466209847156,
-      "period_scale_yr": 13938046.216347603,
+      "damping_or_growth_yr": 13938046.216347603,
       "min_rotating_static_omega2": 4.238002137682247e-16,
       "slow_poles_units_Omega": [
         [
@@ -124,7 +124,7 @@
       "linewidth_over_separation_or_weather_corner": 0.00016932220572548278,
       "max_rate_per_year": -9.097868740466242e-08,
       "oscillation_rad_per_year": 1.3175531934897906,
-      "period_scale_yr": 10991585.266031796,
+      "damping_or_growth_yr": 10991585.266031796,
       "min_rotating_static_omega2": 1.0851175518940527e-15,
       "slow_poles_units_Omega": [
         [
@@ -152,7 +152,7 @@
       "linewidth_over_separation_or_weather_corner": 0.0002844757166680807,
       "max_rate_per_year": -1.331018923967562e-07,
       "oscillation_rad_per_year": 2.5527554332095597,
-      "period_scale_yr": 7513041.189671101,
+      "damping_or_growth_yr": 7513041.189671101,
       "min_rotating_static_omega2": 5.812036260647951e-15,
       "slow_poles_units_Omega": [
         [
@@ -180,7 +180,7 @@
       "linewidth_over_separation_or_weather_corner": 0.0004899887413861366,
       "max_rate_per_year": -1.6678249012514922e-07,
       "oscillation_rad_per_year": 4.931069478594263,
-      "period_scale_yr": 5995833.251138211,
+      "damping_or_growth_yr": 5995833.251138211,
       "min_rotating_static_omega2": 2.3729692826242037e-14,
       "slow_poles_units_Omega": [
         [
@@ -208,7 +208,7 @@
       "linewidth_over_separation_or_weather_corner": 0.0008599509935999192,
       "max_rate_per_year": -1.91591628286253e-07,
       "oscillation_rad_per_year": 9.49651673697135,
-      "period_scale_yr": 5219434.737022649,
+      "damping_or_growth_yr": 5219434.737022649,
       "min_rotating_static_omega2": 8.994090802921196e-14,
       "slow_poles_units_Omega": [
         [
@@ -236,7 +236,7 @@
       "linewidth_over_separation_or_weather_corner": 0.001531287518926898,
       "max_rate_per_year": -2.0845187120638254e-07,
       "oscillation_rad_per_year": 18.229323703732742,
-      "period_scale_yr": 4797270.440474613,
+      "damping_or_growth_yr": 4797270.440474613,
       "min_rotating_static_omega2": 3.331309169994628e-13,
       "slow_poles_units_Omega": [
         [
@@ -264,7 +264,7 @@
       "linewidth_over_separation_or_weather_corner": 0.0027578075472315367,
       "max_rate_per_year": -2.1850472045420326e-07,
       "oscillation_rad_per_year": 34.86205672672895,
-      "period_scale_yr": 4576560.167310397,
+      "damping_or_growth_yr": 4576560.167310397,
       "min_rotating_static_omega2": 1.219892334759423e-12,
       "slow_poles_units_Omega": [
         [
