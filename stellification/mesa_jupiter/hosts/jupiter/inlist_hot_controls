@@ -1,0 +1,6 @@
+! Stop the isolated, high intrinsic-flux phase before switching the atmosphere.
+&controls
+  max_age = 1d8
+  max_timestep_factor = 2d0
+  log_directory = 'HOT_LOGS'
+/

@@ -1,0 +1,47 @@
+! Nonirradiated, homogeneous, coreless host loaded after 4.57 Gyr cooling.
+! All abundances and entropy profiles come from the host checkpoint.
+&star_job
+    warn_run_star_extras = .false.
+    load_saved_model = .true.
+    load_model_filename = 'host.mod'
+    set_initial_age = .true.
+    initial_age = 0
+    set_initial_model_number = .true.
+    initial_model_number = 0
+    set_initial_dt = .true.
+    years_for_initial_dt = 1d-6
+    history_columns_file = 'history_columns.list'
+    show_log_description_at_start = .false.
+/
+&eos
+    use_FreeEOS = .true.
+    use_OPAL_SCVH = .true.
+/
+&kap
+    Zbase = 0.0142d0
+    kap_file_prefix = 'gs98'
+    kap_lowT_prefix = 'lowT_Freedman11'
+/
+&controls
+    x_integer_ctrl(1) = $closure_number
+    x_ctrl(1) = $seed_kg
+    x_ctrl(2) = 0.08d0
+    x_ctrl(3) = 0.1d0
+    x_logical_ctrl(1) = $spin_up
+    T_mix_limit = 0
+    atm_option = 'T_tau'
+    atm_T_tau_relation = 'Eddington'
+    energy_eqn_option = 'dedt'
+    max_age = 1d13
+    ! Step across the initially quiescent thermal phase. MESA's structure
+    ! limits and the module's fractional BH-growth limit remain active.
+    max_timestep_factor = 3d0
+    delta_lgL_limit = 0.035d0
+    history_interval = 1
+    terminal_interval = 12
+    photo_interval = 100
+    profile_interval = 150
+    max_num_profile_models = 8
+/
+&pgstar
+/

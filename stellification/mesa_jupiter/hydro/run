@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Run in a prepared case directory with the MESA SDK environment active.
+set -eu
+if [[ $# -ne 1 || ! -x "$1" || ! -f inlist || -e star.pid ]]; then
+    echo "Run in a fresh prepared case directory: run /path/to/star" >&2
+    exit 2
+fi
+echo $$ > star.pid
+export OMP_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE GOMP_SPINCOUNT=0
+exec "$1"

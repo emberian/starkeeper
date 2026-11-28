@@ -1,0 +1,10 @@
+! Absorbed stellar beam after reflection at 5.2 au; MESA divides by four
+! and distributes the globally averaged 6.613 W/m2 over the top 100 g/cm2.
+! The photospheric luminosity includes reradiated absorbed power.
+&controls
+  irradiation_flux = 2.6452d4
+  column_depth_for_irradiation = 100d0
+  max_years_for_timestep = 1d8
+  max_timestep_factor = 2d0
+  delta_lgL_limit = 0.035d0
+/

@@ -1,0 +1,5 @@
+&controls
+  max_years_for_timestep = 1d8
+  max_timestep_factor = 2d0
+  delta_lgL_limit = 0.035d0
+/
