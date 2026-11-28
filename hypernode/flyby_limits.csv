@@ -1,0 +1,3 @@
+environment,survival_monitor,target,a99_interpolated_AU,delta_method_mc_se_AU,largest_a_individual_lo95_gt99_AU,smallest_a_individual_hi95_lt99_AU,GW_min_catalogue_scale_AU
+disk,original outer hierarchy margin,0.99,0.9565217391304395,0.040314367522710184,0.75,1.25,2.398
+halo,original outer hierarchy margin,0.99,396.7741935483874,48.86115334015286,160.0,600.0,2.398
