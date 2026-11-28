@@ -1,0 +1,135 @@
+{
+  "ballistic_check": {
+    "finite_radius_AU": 799.9519533881064,
+    "finite_to_asymptotic_angle_rad": 7.211652872096685e-10
+  },
+  "warm_wind": [
+    {
+      "terminal_m_s": 400000.0,
+      "proton_temperature_K": 100000.0,
+      "one_axis_rms_deg": 4.115336855919226,
+      "fraction_in_3deg_for_on_axis_beam": 0.23333568122233558,
+      "fraction_in_3deg_for_3deg_fan": 0.1849954484644323
+    },
+    {
+      "terminal_m_s": 617674.7002752088,
+      "proton_temperature_K": 100000.0,
+      "one_axis_rms_deg": 2.665051266684947,
+      "fraction_in_3deg_for_on_axis_beam": 0.46931140570704055,
+      "fraction_in_3deg_for_3deg_fan": 0.2967260460236282
+    }
+  ],
+  "natural_all_wind_ceiling_N": 504071252743694.3,
+  "natural_all_wind_ceiling_m_s2": 2.535047025122316e-16,
+  "natural_1ly_ceiling_years": 273766532.834092,
+  "solar_power_max_nozzle_N": 6.197436932894307e+20,
+  "exhaust_optimum_m_s": 617674.7002752088,
+  "missions": [
+    {
+      "a_m_s2": 3e-10,
+      "geometry": "orbit",
+      "swarm_kg": 7.775937784754401e+17,
+      "star_thrust_N": 5.965229612094153e+20,
+      "wind_stellar_N": 2536994015265344.0,
+      "wind_stellar_fraction": 4.252969592522872e-06,
+      "wind_stellar_N_kg": 0.0032626212882507955,
+      "total_star_N_per_collimator_kg": 767.1395756007275,
+      "direct_nozzle_N": 5.965204242154e+20,
+      "direct_nozzle_fraction": 0.9999957470304075,
+      "total_lift_kg_s": 967370727583906.4,
+      "minimum_lift_power_W": 3.690732489355628e+26,
+      "minimum_Lsun": 0.9641411936665694,
+      "years_to_1ly_from_rest": 251659.15752710166,
+      "fixed_epoch_mass_loss_fraction_over_trip": 0.0038637030141281457,
+      "net_N_per_all_installed_kg_at_1kW_per_kg": 0.0016162691447537882,
+      "net_N_per_all_installed_kg_at_100kW_per_kg": 0.16159320922210932
+    },
+    {
+      "a_m_s2": 2e-08,
+      "geometry": "orbit",
+      "swarm_kg": 7.775936478711999e+17,
+      "star_thrust_N": 3.976819741396102e+22,
+      "wind_stellar_N": 2536973271944025.0,
+      "wind_stellar_fraction": 6.379402228207094e-08,
+      "wind_stellar_N_kg": 0.0032625951599391766,
+      "total_star_N_per_collimator_kg": 51142.6469632738,
+      "direct_nozzle_N": 3.976819487698775e+22,
+      "direct_nozzle_fraction": 0.9999999362059778,
+      "total_lift_kg_s": 6.43853388511272e+16,
+      "minimum_lift_power_W": 2.4564425525829774e+28,
+      "minimum_Lsun": 64.17039061084058,
+      "years_to_1ly_from_rest": 30821.826252004576,
+      "fixed_epoch_mass_loss_fraction_over_trip": 0.031495130364118266,
+      "net_N_per_all_installed_kg_at_1kW_per_kg": 0.0016189345080865462,
+      "net_N_per_all_installed_kg_at_100kW_per_kg": 0.16189294345687005
+    },
+    {
+      "a_m_s2": 3e-10,
+      "geometry": "statite",
+      "swarm_kg": 3.5536109234316365e+17,
+      "star_thrust_N": 5.965229612094153e+20,
+      "wind_stellar_N": 1993166515776843.2,
+      "wind_stellar_fraction": 3.341307284694985e-06,
+      "wind_stellar_N_kg": 0.005608848460686547,
+      "total_star_N_per_collimator_kg": 1678.6389226690226,
+      "direct_nozzle_N": 5.965209680428996e+20,
+      "direct_nozzle_fraction": 0.9999966586927154,
+      "total_lift_kg_s": 967371608027122.4,
+      "minimum_lift_power_W": 3.690735848440506e+26,
+      "minimum_Lsun": 0.964142071170456,
+      "years_to_1ly_from_rest": 251659.15752710166,
+      "fixed_epoch_mass_loss_fraction_over_trip": 0.0038637065306404922,
+      "net_N_per_all_installed_kg_at_1kW_per_kg": 0.001616269522789523,
+      "net_N_per_all_installed_kg_at_100kW_per_kg": 0.1616115471947149
+    },
+    {
+      "a_m_s2": 2e-08,
+      "geometry": "statite",
+      "swarm_kg": 3.5536109234316365e+17,
+      "star_thrust_N": 3.976819741396102e+22,
+      "wind_stellar_N": 1993155820821908.2,
+      "wind_stellar_fraction": 5.011934033807103e-08,
+      "wind_stellar_N_kg": 0.005608818364665442,
+      "total_star_N_per_collimator_kg": 111909.26151126817,
+      "direct_nozzle_N": 3.97681954208052e+22,
+      "direct_nozzle_fraction": 0.9999999498806598,
+      "total_lift_kg_s": 6.438533973155415e+16,
+      "minimum_lift_power_W": 2.456442586173206e+28,
+      "minimum_Lsun": 64.17039148832826,
+      "years_to_1ly_from_rest": 30821.826252004576,
+      "fixed_epoch_mass_loss_fraction_over_trip": 0.03149513079479336,
+      "net_N_per_all_installed_kg_at_1kW_per_kg": 0.0016189345137761991,
+      "net_N_per_all_installed_kg_at_100kW_per_kg": 0.1618932195169393
+    }
+  ],
+  "broad_belts": [
+    {
+      "a_m_s2": 3e-10,
+      "radius_AU": 0.65,
+      "u_min": 0.15,
+      "u_max": 0.8,
+      "solid_angle_fraction": 0.325,
+      "angular_thrust_efficiency": 0.4789152796010039,
+      "all_up_ring_kg": 1.0338444620301912e+23,
+      "wind_stellar_N_per_kg": 0.005769948799048605,
+      "direct_nozzle_fraction": 0.0,
+      "isotropic_lift_kg_s": 2016548439535013.2,
+      "minimum_Lsun": 2.0098162618954265,
+      "min_omega2_over_Kepler2": 0.5552114472531383
+    },
+    {
+      "a_m_s2": 2e-08,
+      "radius_AU": 0.65,
+      "u_min": 0.15,
+      "u_max": 0.8,
+      "solid_angle_fraction": 0.325,
+      "angular_thrust_efficiency": 0.47891364447557705,
+      "all_up_ring_kg": 6.892290431814504e+24,
+      "wind_stellar_N_per_kg": 0.005769953806704488,
+      "direct_nozzle_fraction": 0.0,
+      "isotropic_lift_kg_s": 1.3443702163416213e+17,
+      "minimum_Lsun": 133.98820825917232,
+      "min_omega2_over_Kepler2": 0.5552160372250043
+    }
+  ]
+}
