@@ -191,6 +191,7 @@ def build_all_figures(tracks_dir: pathlib.Path, fig_dir: pathlib.Path) -> None:
         ("0.25 M_sun Control", "s2_mdwarf_ctrl", PALETTE[0], ""),
         ("Polar Sails s=0.85", "s2_mdwarf_polar_s0p85", PALETTE[6], ""),
         ("Cold Mirror f=0.85", "s2_mdwarf_mirror_f0p85", PALETTE[1], "5,3"),
+        ("Active +1 L_sun Beam", "s2_mdwarf_active_1Lsun", PALETTE[3], "2,2"),
     ]
     loaded_md = [(l, load_csv(tracks_dir / f"{fn}.csv"), c, d) for l, fn, c, d in md_runs]
     loaded_md = [x for x in loaded_md if x[1]]
@@ -233,6 +234,65 @@ def build_all_figures(tracks_dir: pathlib.Path, fig_dir: pathlib.Path) -> None:
             svg3.add_panel(70, 380, 390, 245, *auto_bounds(h_mdot), "Age [Gyr]", "Lifting Rate [M_Ceres / yr]", "Closed-Loop Mass Extraction Rate", h_mdot, show_legend=True)
         svg3.add_panel(550, 380, 390, 245, *auto_bounds(h_li), "Age [Gyr]", "log10(X_surf(^7Li))", "Surface ^7Li Depletion Technosignature", h_li)
         svg3.save(fig_dir / "03_closed_loop_husbandry.svg")
+
+    # 4. Sirius A Spin-Up + Equatorial Lifting & Fast Starlifting Regimes
+    sir_runs = [
+        ("Sirius A Control", "s3_sirius_ctrl", PALETTE[0], ""),
+        ("Spin-Up (0.85 w_crit)", "s3_sirius_spinup", PALETTE[1], ""),
+        ("Spin-Up + Eq. Lift", "s3_sirius_spin_and_lift", PALETTE[6], "5,3"),
+    ]
+    loaded_sir = [(l, load_csv(tracks_dir / f"{fn}.csv"), c, d) for l, fn, c, d in sir_runs]
+    loaded_sir = [x for x in loaded_sir if x[1]]
+
+    fast_runs = [
+        ("Self-Funded Clean (0.8 L)", "s3_fast_lift_clean", PALETTE[1], ""),
+        ("With 25% Back-Heat", "s3_fast_lift_backheat", PALETTE[5], "5,3"),
+        ("External 10 L_sun Adiabatic", "s3_ext_adiabatic_lift", PALETTE[7], ""),
+    ]
+    loaded_fast = [(l, load_csv(tracks_dir / f"{fn}.csv"), c, d) for l, fn, c, d in fast_runs]
+    loaded_fast = [x for x in loaded_fast if x[1]]
+
+    if loaded_sir or loaded_fast:
+        svg4 = SvgCanvas(980, 680, "Magnetic-Stator Spin-Up (2.063 M_sun Sirius A) & Fast Starlifting Regimes")
+        if loaded_sir:
+            sr_obl = [(l, [(r["star_age_Gyr"] * 1000.0, r["R_eq_div_R_pol"]) for r in rows if r["star_age_Gyr"] >= 0.15], c, d) for l, rows, c, d in loaded_sir]
+            sr_hc = [(l, [(r["star_age_Gyr"] * 1000.0, r["center_h1"]) for r in rows if r["star_age_Gyr"] >= 0.15], c, d) for l, rows, c, d in loaded_sir]
+            svg4.add_panel(70, 58, 390, 245, *auto_bounds(sr_obl), "Age [Myr]", "R_eq / R_pol", "Sirius A Oblateness (Lenticular Limit <= 1.5)", sr_obl, show_legend=True)
+            svg4.add_panel(550, 58, 390, 245, *auto_bounds(sr_hc), "Age [Myr]", "Central X(^1H)", "Core Fuel & Rotational Mixing Lifetime", sr_hc)
+        if loaded_fast:
+            fl_R = [(l, [((r["star_age_Gyr"] - 4.57) * 1000.0, r["R_Rsun"]) for r in rows if r["star_age_Gyr"] >= 4.569], c, d) for l, rows, c, d in loaded_fast]
+            fl_Ln = [(l, [((r["star_age_Gyr"] - 4.57) * 1000.0, r["L_Lnuc_Lsun"]) for r in rows if r["star_age_Gyr"] >= 4.569], c, d) for l, rows, c, d in loaded_fast]
+            svg4.add_panel(70, 380, 390, 245, *auto_bounds(fl_R), "Time Since Onset [Myr]", "Radius [R_sun]", "Fast Starlifting: Clean vs Back-Heated Radius", fl_R, show_legend=True)
+            svg4.add_panel(550, 380, 390, 245, *auto_bounds(fl_Ln), "Time Since Onset [Myr]", "L_nuc [L_sun]", "Core Decompression Quenching of Fusion", fl_Ln)
+        svg4.save(fig_dir / "04_sirius_spinup_and_fast_lift.svg")
+
+    # 5. Distant-Observer Technosignature Diagnostics (HRD, Mid-IR Excess, Asteroseismology, He/Li)
+    obs_runs = [
+        ("Unperturbed 1 M_sun", "s1_ctrl_unperturbed", PALETTE[0], ""),
+        ("External Flux 1 F_sun", "s1_flux_1p00", PALETTE[1], ""),
+        ("External Flux 5 F_sun", "s1_flux_5p00", PALETTE[5], ""),
+        ("Cold Mirror f=0.85", "s2_solar_mirror_f0p85", PALETTE[7], "4,2"),
+        ("Isolum Husbandry", "s3_husbandry_isolum_4p57", PALETTE[3], ""),
+        ("Isoirr Husbandry", "s3_husbandry_isoirr_4p57", PALETTE[2], "5,3"),
+        ("Fast Lift (0.8 L_sun)", "s3_fast_lift_clean", PALETTE[6], ""),
+    ]
+    loaded_obs = [(l, load_csv(tracks_dir / f"{fn}.csv"), c, d) for l, fn, c, d in obs_runs]
+    loaded_obs = [x for x in loaded_obs if x[1]]
+
+    if loaded_obs:
+        svg5 = SvgCanvas(980, 680, "Distant-Observer Technosignatures of Kept Stars (Optical, WISE 22 um, Seismic, Surface He)")
+        o_hr = [(l, [(r["Teff_bol_obs"], math.log10(max(1e-5, r["L_bol_obs_Lsun"]))) for r in rows], c, d) for l, rows, c, d in loaded_obs]
+        o_ir = [(l, [(r["M_BP_minus_RP"], r["M_G_minus_W4"]) for r in rows if r["M_G_opt"] < 90 and r["M_G_minus_W4"] > -20], c, d) for l, rows, c, d in loaded_obs]
+        o_seis = [(l, [(r["Teff_bol_obs"], r["astero_dnu_scaling_ratio"]) for r in rows if r["delta_nu"] > 0], c, d) for l, rows, c, d in loaded_obs]
+        o_he = [(l, [(r["star_mass"], r["surf_he4"]) for r in rows], c, d) for l, rows, c, d in loaded_obs]
+
+        svg5.add_panel(70, 58, 390, 245, *auto_bounds(o_hr), "T_eff,obs [K]", "log10(L_bol,obs / L_sun)", "Bolometric HR Diagram Trajectory", o_hr, show_legend=True)
+        if o_ir:
+            svg5.add_panel(550, 58, 390, 245, *auto_bounds(o_ir), "BP - RP [AB mag]", "G - W4 (22 um) [AB mag]", "Optical Colour vs Mid-IR Waste Excess (1 AU)", o_ir)
+        if o_seis:
+            svg5.add_panel(70, 380, 390, 245, *auto_bounds(o_seis), "T_eff,obs [K]", "Delta_nu / Delta_nu_scaling", "Asteroseismic Scaling Breakdown", o_seis)
+        svg5.add_panel(550, 380, 390, 245, *auto_bounds(o_he), "Stellar Mass [M_sun]", "Surface Y(^4He)", "Core Helium Dredge/Stripping vs Mass", o_he)
+        svg5.save(fig_dir / "05_distant_observer_technosignatures.svg")
 
 
 def main() -> None:
