@@ -52,6 +52,13 @@ def integrate(path):
     imax = np.argmax(surface * optical)
     gr_to_dyn = col('BH_growth_time_s') / col('host_tdyn_s')
     radiated_rest_energy = col('M_rad_g')[-1] * 1e-3 * c**2
+    # Steady spherical continuity at the Bondi boundary: v_r = mdot/(4 pi R_B² rho).
+    # Diffusion using D=c/(3 kappa rho), compared with this flow's advection time.
+    diffusion_to_advection = (
+        3 * col('kappa_rad_cm2g') * 0.1 * col('Mdot_in_kg_s')
+        / (4 * np.pi * c * col('R_B_cm') * 0.01)
+    )
+    trapped_steps = np.flatnonzero(diffusion_to_advection > 1)
     return dict(
         case=path.stem.removeprefix('matrix_'), duration_yr=age[-1],
         imposed_boundary_energy_J=ecenter, emitted_bolometric_energy_J=esurface,
@@ -62,6 +69,9 @@ def integrate(path):
         peak_optical_at_yr=age[imax], peak_optical_Teff_K=temperature[imax],
         maximum_optical_blackbody_fraction=max(optical),
         minimum_BH_growth_to_host_dyn_time=min(gr_to_dyn),
+        initial_diffusion_to_inferred_advection=diffusion_to_advection[0],
+        maximum_diffusion_to_inferred_advection=max(diffusion_to_advection),
+        first_diffusion_above_inferred_advection_yr=age[trapped_steps[0]] if len(trapped_steps) else None,
     )
 
 
