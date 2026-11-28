@@ -10,6 +10,7 @@
   "specified_delay_s": 9.73289115530693,
   "exact_delay_margin_sampled_s": 50.76585905534894,
   "margin_ka": 2.6211818115666587,
+  "gravity_fractional_sigma_equivalent_at_fast_1s": 7.181463927352263e-10,
   "sensor_fractional_sigma_at_1s": 1e-09,
   "weather_pressure_rms_Pa": 1000.0,
   "impact_events_per_cell_s": 119279.05751904078,

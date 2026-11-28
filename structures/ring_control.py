@@ -281,12 +281,14 @@ def calculate(weather_pa=1.e3, sensor_sigma=1.e-9):
     impact_ripple = 16*impulse_bound(.1*spatial_factor, shot[0], shot[1])
     impact_saturation = impulse_bound(.1*head_limit, shot[2], shot[3])
     fluid_work_bound = 2*MASS*rms[2]*rms[1]/A
+    gravity_response = 2*xfast*special.ive(0,xfast)*special.kve(1,xfast)-1
     return dict(fast_ka=xfast, growth_time_s=TIME/np.sqrt(cylinder(xfast)[1]),
                 wavelength_fast_m=2*np.pi*A/xfast, fastest_mode=B*xfast/A,
                 neutral_ka=optimize.brentq(lambda x: cylinder(x)[1], .5, 2.),
                 cells=CELLS, spacing_m=DS, stencil_radius_m=(round(A/DS)-1)*DS,
                 specified_delay_s=DELAY, exact_delay_margin_sampled_s=delay_margin,
                 margin_ka=checks[i] if margins[i] <= opt.fun else opt.x,
+                gravity_fractional_sigma_equivalent_at_fast_1s=abs(gravity_response)*sensor_sigma,
                 sensor_fractional_sigma_at_1s=sensor_sigma, weather_pressure_rms_Pa=weather_pa,
                 impact_events_per_cell_s=IMPACT_RATE, shot_pressure_PSD_Pa2_s=(
                     RHO*IMPULSE_HEAD)**2*IMPACT_RATE, selected_lqr_weight_sqrt=penalty,
