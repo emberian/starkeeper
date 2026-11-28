@@ -1,0 +1,13 @@
+zone
+mass
+dm
+radius_cm
+rmid
+logRho
+logT
+csound
+velocity
+v_div_csound
+v_div_vesc
+luminosity
+mixing_type
