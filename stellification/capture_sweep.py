@@ -32,7 +32,7 @@ from ostriker_settling import (
     subsonic_core_settling_times,
 )
 from scipy.integrate import quad, solve_ivp
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 
 HERE = Path(__file__).resolve().parent
 MASSES = sorted([10.0**i for i in range(16, 24)] + [M_CERES])
@@ -45,6 +45,59 @@ def write_csv(path, rows):
         writer = csv.DictWriter(fp, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
+
+
+def scan_geometry(host, mass, anchors):
+    """Vary pericenter at fixed seed and refine every sampled interior maximum."""
+    q_grid = [
+        0.0,
+        0.01,
+        0.025,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        0.99,
+        0.999,
+        1.0,
+    ]
+    speeds = dict(anchors)
+    speeds[1.0] = 0.0  # tangent to the outermost gas face, zero traversed column
+
+    def speed(q):
+        if q not in speeds:
+            speeds[q] = capture_ceiling(host, mass, q)
+        return speeds[q]
+
+    for q in q_grid:
+        speed(q)
+    for left, mid, right in zip(q_grid, q_grid[1:], q_grid[2:]):
+        if speeds[mid] > speeds[left] and speeds[mid] > speeds[right]:
+            optimize = minimize_scalar(
+                lambda q: -speed(q),
+                bounds=(left, right),
+                method="bounded",
+                options={"xatol": 2e-4},
+            )
+            if not optimize.success:
+                raise RuntimeError("pericenter optimization failed")
+    best = max(speeds, key=speeds.get)
+    return [
+        {
+            "mass_kg": mass,
+            "nominal_peri_R": q,
+            "v_inf_max_m_s": v,
+            "largest_in_scan": int(q == best),
+        }
+        for q, v in sorted(speeds.items())
+    ]
 
 
 def sampled_inspiral(host, mass, sol, order=40):
@@ -227,11 +280,13 @@ def main():
     plots = args.output / "figures"
     results.mkdir(parents=True, exist_ok=True)
     plots.mkdir(parents=True, exist_ok=True)
-    passes, bounds = [], []
+    passes, bounds, geometries = [], [], []
     ceres_inspiral = None
-    for mass in MASSES:
+    for mass in [M_CERES, *[m for m in MASSES if m != M_CERES]]:
+        anchor_speeds = {}
         for q in PERICENTERS:
             v = capture_ceiling(host, mass, q)
+            anchor_speeds[q] = v
             passes.append(
                 {
                     "mass_kg": mass,
@@ -241,6 +296,7 @@ def main():
                     "threshold_specific_work_J_kg": 0.5 * v * v,
                 }
             )
+        geometries.extend(scan_geometry(host, mass, anchor_speeds))
         sol = bound_inspiral(host, mass)
         embedded_time = sol.sol(math.log(APO))[1]
         core_time = sol.y[1, -1]
@@ -291,10 +347,16 @@ def main():
         if mass == M_CERES:
             ceres_inspiral = states
         print(
-            f"{mass:.3e} kg: cooled profile, capture and inspiral complete", flush=True
+            f"{mass:.3e} kg: q/R=0,0.5,0.9,0.99 limits {list(anchor_speeds.values())} m/s, "
+            f"embedded at {embedded_time:.7g} yr, 0.01R at {core_time:.7g} yr, "
+            f"core 100x {core['with_loading_amp_100x_yr']:.7g} yr",
+            flush=True,
         )
+    for table in (passes, bounds, geometries):
+        table.sort(key=lambda row: row["mass_kg"])
     write_csv(results / "capture_pass.csv", passes)
     write_csv(results / "capture_bound.csv", bounds)
+    write_csv(results / "capture_geometry.csv", geometries)
     write_csv(results / "capture_inspiral.csv", ceres_inspiral)
     rosette, _ = direct_bound(host, M_CERES, 0.45, 1.2, 6.0)
     write_csv(results / "capture_rosette.csv", rosette)
