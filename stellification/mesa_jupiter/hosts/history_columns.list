@@ -1,0 +1,13 @@
+model_number
+star_age
+num_zones
+star_mass
+radius_cm
+luminosity_ergs_s
+Teff
+center_T
+center_Rho
+log_Lnuc
+conv_mx1_bot
+conv_mx1_top
+rel_run_E_err

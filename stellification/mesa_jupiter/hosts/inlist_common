@@ -1,0 +1,40 @@
+! Coreless cooling in MESA r26.04.1 with an isolated grey photosphere.
+&star_job
+  save_model_when_terminate = .true.
+  required_termination_code_string = 'max_age'
+  write_profile_when_terminate = .true.
+  filename_for_profile_when_terminate = 'profile.data'
+  history_columns_file = '../history_columns.list'
+  profile_columns_file = '../profile_columns.list'
+  show_log_description_at_start = .false.
+/
+&eos
+  use_FreeEOS = .true.
+  use_OPAL_SCVH = .true.
+/
+&kap
+  Zbase = 0.0142d0
+  kap_file_prefix = 'gs98'
+  kap_lowT_prefix = 'lowT_Freedman11'
+/
+&controls
+  initial_Y = 0.2703d0
+  initial_Z = 0.0142d0
+  max_age = 4.57d9
+  atm_option = 'T_tau'
+  atm_T_tau_relation = 'Eddington'
+  energy_eqn_option = 'dedt'
+  T_mix_limit = 0d0
+  convergence_ignore_equL_residuals = .true.
+  max_resid_jump_limit = 1d18
+  max_corr_jump_limit = 1d18
+  use_gold2_tolerances = .false.
+  steps_before_use_gold2_tolerances = 31
+  max_years_for_timestep = 2.5d7
+  history_interval = 1
+  terminal_interval = 25
+  photo_interval = 250
+  profile_interval = 500
+/
+&pgstar
+/
