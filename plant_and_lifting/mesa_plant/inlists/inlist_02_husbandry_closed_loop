@@ -1,0 +1,52 @@
+! Experiment 2: Closed-loop Gyr stellar husbandry (Lazarus Sun in-the-loop)
+! Starts from 4.57 Gyr modern Sun (or 2.0 Gyr young Sun) and regulates bolometric
+! luminosity (mode_lift=2) or planetary irradiance L*M^2 (mode_lift=3) in real time
+! inside run_star_extras without offline shooting/interpolation.
+
+&star_job
+   load_saved_model = .true.
+   load_model_filename = 'solar_4p57Gyr.mod'
+
+   history_columns_file = 'history_columns.list'
+   profile_columns_file = 'profile_columns.list'
+   pgstar_flag = .false.
+/ ! end of star_job namelist
+
+&eos
+/ ! end of eos namelist
+
+&kap
+   Zbase = 0.0142d0
+/ ! end of kap namelist
+
+&controls
+   mixing_length_alpha = 1.90d0
+
+   x_integer_ctrl(2) = 2        ! 2 = isoluminosity, 3 = isoirradiance
+   x_ctrl(5) = 0.10d0           ! harvest at most 10% of L_bol for lifting
+   x_ctrl(6) = 0.50d0           ! 50% lifting mechanical efficiency
+   x_ctrl(7) = 0.0d0            ! parasitic downward heat leak fraction
+   x_ctrl(10) = 4.57d9          ! t_start [yr]
+   x_ctrl(11) = 1.0d6           ! 1 Myr smooth ramp
+   x_ctrl(14) = 1.0d8           ! 100 Myr controller crossover time (> 3 * tau_KH)
+   x_ctrl(15) = 5.0d-4          ! max dM/M per step
+
+   xa_central_lower_limit_species(1) = 'h1'
+   xa_central_lower_limit(1) = 1.0d-4
+   max_age = 2.5d10
+
+   max_years_for_timestep = 2.0d7
+   varcontrol_target = 1.0d-4
+
+   write_profiles_flag = .true.
+   profile_interval = 100
+   history_interval = 1
+   terminal_interval = 50
+   log_directory = 'LOGS_02_husbandry_isolum'
+/ ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist

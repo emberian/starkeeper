@@ -1,0 +1,54 @@
+! Experiment 1 (START.md first hard problem):
+! Steady external heat flux on a 1.0 Msun Sun-like star starting at age 4.57 Gyr,
+! evolving across thermal (10^3 - 10^8 yr) and nuclear (4.57 -> 10.5 Gyr) timescales.
+! Note: scripts/run_sweep.py merges per-run overrides directly into isolated job inlists
+! (MESA's read_extra_*_inlist stores parent controls before included files).
+
+&star_job
+   load_saved_model = .true.
+   load_model_filename = 'solar_4p57Gyr.mod'
+
+   history_columns_file = 'history_columns.list'
+   profile_columns_file = 'profile_columns.list'
+   pgstar_flag = .false.
+/ ! end of star_job namelist
+
+&eos
+/ ! end of eos namelist
+
+&kap
+   Zbase = 0.0142d0
+/ ! end of kap namelist
+
+&controls
+   mixing_length_alpha = 1.90d0
+
+   ! Default: steady external heat flux F_ext = 1.0 * F_sun deposited in photosphere (Sigma_dep = 10 g/cm^2)
+   x_integer_ctrl(1) = 2        ! mode_heat = 2 (fixed external flux F_ext / F_sun)
+   x_ctrl(1) = 1.0d0            ! F_ext = 1.0 * F_sun
+   x_ctrl(2) = 10.0d0           ! Sigma_dep = 10 g cm^-2
+   x_ctrl(10) = 4.57d9          ! t_start [yr]
+   x_ctrl(11) = 1.0d3           ! smooth ramp tau_ramp = 1000 yr
+
+   ! Stop at core hydrogen exhaustion (TAMS) or 12 Gyr
+   xa_central_lower_limit_species(1) = 'h1'
+   xa_central_lower_limit(1) = 1.0d-4
+   max_age = 1.2d10
+
+   ! Resolve initial thermal relaxation, then allow nuclear-timescale stepping
+   max_years_for_timestep = 2.5d7
+   varcontrol_target = 1.0d-4
+   mesh_delta_coeff = 0.8d0
+
+   write_profiles_flag = .true.
+   profile_interval = 100
+   history_interval = 1
+   terminal_interval = 50
+   log_directory = 'LOGS_01_steady_flux_1p0'
+/ ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist
