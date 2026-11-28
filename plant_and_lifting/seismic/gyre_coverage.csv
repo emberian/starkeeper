@@ -1,0 +1,9 @@
+star,l,number,min_order,max_order,missing_orders,duplicate_orders
+kept,0,35,1,35,,0
+kept,1,69,-35,34,,0
+kept,2,95,-60,34,,0
+kept,3,119,-85,33,,0
+progenitor,0,30,1,30,,0
+progenitor,1,42,-13,29,,0
+progenitor,2,53,-23,29,,0
+progenitor,3,61,-32,28,,0

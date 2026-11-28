@@ -1,0 +1,70 @@
+! Experiment 3: Equatorial magnetic spin-up + rotationally assisted starlifting
+! Tests spinning up a 1.0 Msun G-star or 2.063 Msun A1V Sirius-A analogue toward
+! critical rotation (omega_target = 0.85 * omega_crit) using an orbital ring of
+! magnetic accelerators and extracting mass from the equatorial rim.
+
+&star_job
+   create_pre_main_sequence_model = .true.
+
+   change_initial_net = .true.
+   new_net_name = 'pp_extras.net'
+
+   new_rotation_flag = .true.
+   change_rotation_flag = .false.
+   near_zams_relax_omega_div_omega_crit = .true.
+   num_steps_to_relax_rotation = 50
+   new_omega_div_omega_crit = 0.04d0   ! Sirius A slow initial rotation (~16 km/s)
+
+   history_columns_file = 'history_columns.list'
+   profile_columns_file = 'profile_columns.list'
+   pgstar_flag = .false.
+/ ! end of star_job namelist
+
+&eos
+/ ! end of eos namelist
+
+&kap
+   Zbase = 0.0142d0
+/ ! end of kap namelist
+
+&controls
+   initial_mass = 2.063d0
+   initial_z = 0.0142d0
+   initial_y = 0.2703d0
+   mixing_length_alpha = 1.90d0
+
+   ! Enable standard MESA rotational mixing (Endal-Sofia, Eddington-Sweet, shear)
+   am_D_mix_factor = 0.0333d0
+   D_DSI_factor = 1.0d0
+   D_SH_factor = 1.0d0
+   D_SSI_factor = 1.0d0
+   D_ES_factor = 1.0d0
+   D_GSF_factor = 1.0d0
+   am_nu_ST_factor = 1.0d0
+
+   ! Turn on magnetic-stator spin-up at Sirius A's present age (242 Myr)
+   x_integer_ctrl(3) = 1
+   x_ctrl(8) = 0.05d0           ! 5% of L_bol directed to magnetic stator torque
+   x_ctrl(9) = 0.85d0           ! target 0.85 * omega_crit
+   x_ctrl(10) = 2.42d8          ! Sirius A age = 242 Myr
+   x_ctrl(11) = 1.0d5           ! 100 kyr ramp
+   x_ctrl(12) = 2.0d-3          ! torque coupled to outer 0.2% of mass
+   x_ctrl(13) = 1.0d0           ! equatorial rim specific angular momentum R_eq^2 * omega
+
+   xa_central_lower_limit_species(1) = 'h1'
+   xa_central_lower_limit(1) = 1.0d-4
+   max_age = 2.0d9
+   max_years_for_timestep = 5.0d6
+
+   write_profiles_flag = .true.
+   profile_interval = 100
+   history_interval = 1
+   terminal_interval = 50
+   log_directory = 'LOGS_03_sirius_spinup'
+/ ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.commit-message
+/mesa_plant/make/*.o
+/mesa_plant/make/*.mod
+/mesa_plant/starkeeper_mesa

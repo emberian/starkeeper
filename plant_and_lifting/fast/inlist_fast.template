@@ -1,0 +1,45 @@
+! Constant-rate orbital lifting after a resolved exponential onset.
+&star_job
+   load_saved_model = .true.
+   load_model_filename = 'base.mod'
+   set_initial_dt = .true.
+   years_for_initial_dt = {initial_dt}
+   history_columns_file = 'history_columns.list'
+   profile_columns_file = 'profile_columns.list'
+   write_profile_when_terminate = .true.
+   filename_for_profile_when_terminate = 'endpoint.data'
+   pgstar_flag = .false.
+/
+&eos
+/
+&kap
+   Zbase = 0.0142d0
+/
+&controls
+   mixing_length_alpha = 1.90d0
+   mesh_delta_coeff = {mesh}
+   varcontrol_target = 1d-4
+   energy_eqn_option = 'eps_grav'
+   include_composition_in_eps_grav = .true.
+   x_integer_ctrl(2) = 4
+   x_integer_ctrl(4) = 0
+   x_ctrl(4) = {rate}
+   x_ctrl(5) = 0
+   x_ctrl(6) = 0.5d0
+   x_ctrl(7) = {fb}
+   x_ctrl(2) = 10d0
+   x_ctrl(10) = {start_age}
+   x_ctrl(11) = {ramp}
+   x_ctrl(15) = {fraction}
+   max_years_for_timestep = {max_dt}
+   star_mass_min_limit = 0.5d0
+   max_age = {max_age}
+   write_profiles_flag = .false.
+   photo_interval = 25
+   history_interval = 1
+   terminal_interval = 50
+/
+&colors
+/
+&pgstar
+/

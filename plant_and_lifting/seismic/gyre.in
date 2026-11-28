@@ -1,0 +1,54 @@
+&constants
+  G_GRAVITY = 6.67430d-8
+/
+&model
+  model_type = 'EVOL'
+  file = 'final.data.GYRE'
+  file_format = 'MESA'
+/
+&mode
+  l = 0
+/
+&mode
+  l = 1
+/
+&mode
+  l = 2
+/
+&mode
+  l = 3
+/
+&osc
+  outer_bound = 'VACUUM'
+/
+&rot
+/
+&num
+  diff_scheme = 'COLLOC_GL4'
+/
+&scan
+  grid_type = 'INVERSE'
+  freq_units = 'UHZ'
+  freq_min = 35
+  freq_max = 500
+  n_freq = 420
+/
+&scan
+  grid_type = 'LINEAR'
+  freq_units = 'UHZ'
+  freq_min = 500
+  freq_max = 4500
+  n_freq = 301
+/
+&grid
+  w_osc = 10
+  w_exp = 2
+  w_ctr = 10
+/
+&ad_output
+  summary_file = 'summary.h5'
+  freq_units = 'UHZ'
+  summary_item_list = 'l,n_pg,n_p,n_g,freq,E_norm'
+/
+&nad_output
+/

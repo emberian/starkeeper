@@ -1,0 +1,50 @@
+! Experiment 4: Direct test of Henson (c. 1988) / OA Starbooster M-dwarf claim
+! Evolves a 0.25 Msun fully convective M dwarf to 4.57 Gyr, then tests:
+!   (a) passive polar-sail blocking (mode_heat=4, x_ctrl(3)=-1, s_eff=0.85)
+!   (b) passive cold-mirror feedback (mode_heat=3, f=0.85)
+!   (c) active external G-star power injection (mode_heat=1)
+
+&star_job
+   create_pre_main_sequence_model = .true.
+   change_initial_net = .true.
+   new_net_name = 'pp_extras.net'
+
+   history_columns_file = 'history_columns.list'
+   profile_columns_file = 'profile_columns.list'
+   pgstar_flag = .false.
+/ ! end of star_job namelist
+
+&eos
+/ ! end of eos namelist
+
+&kap
+   Zbase = 0.0142d0
+/ ! end of kap namelist
+
+&controls
+   initial_mass = 0.25d0
+   initial_z = 0.0142d0
+   initial_y = 0.2703d0
+   mixing_length_alpha = 1.90d0
+
+   x_integer_ctrl(1) = 4
+   x_ctrl(1) = 0.85d0           ! 85% sky blocked by polar reflectors
+   x_ctrl(3) = -1.0d0           ! anisotropic polar-sail boundary condition
+   x_ctrl(10) = 4.57d9
+   x_ctrl(11) = 1.0d5
+
+   max_age = 1.0d10
+   max_years_for_timestep = 5.0d7
+
+   write_profiles_flag = .true.
+   profile_interval = 100
+   history_interval = 1
+   terminal_interval = 50
+   log_directory = 'LOGS_04_mdwarf_polar_sail'
+/ ! end of controls namelist
+
+&colors
+/ ! end of colors namelist
+
+&pgstar
+/ ! end of pgstar namelist

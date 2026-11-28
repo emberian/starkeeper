@@ -1,0 +1,27 @@
+model_number
+star_age
+time_step
+star_mass
+star_mdot
+num_zones
+num_retries
+log_R
+log_Teff
+log_L
+log_center_T
+log_center_Rho
+log_Lnuc
+eps_grav_integral
+extra_L
+log_L_div_Ledd
+photosphere_r
+photosphere_cell_density
+photosphere_csound
+dynamic_timescale
+rel_run_E_err
+conv_mx1_bot
+conv_mx1_top
+conv_mx2_bot
+conv_mx2_top
+center_h1
+surface h1

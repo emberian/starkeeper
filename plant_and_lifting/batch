@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Invoke from an isolated compute work directory. Descendant solvers also record their PIDs.
+set -eo pipefail
+pidfile=${1:?usage: batch PIDFILE COMMAND [ARG ...]}
+shift
+if [[ -n ${MESA_LOCAL_BIN:-} ]]; then
+    export PATH="$MESA_LOCAL_BIN:$PATH"
+fi
+: "${MESA_DIR:?set the installation path}" "${MESASDK_ROOT:?set the SDK path}"
+source "$MESASDK_ROOT/bin/mesasdk_init.sh"
+set -u
+export OMP_WAIT_POLICY=PASSIVE GOMP_SPINCOUNT=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export SWARM_MEM_MAX=24G
+if [[ -S /run/user/$(id -u)/bus ]]; then
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+fi
+printf '%s\n' "$$" > "$pidfile"
+exec "${SWARM_BUILD:-swarm-build}" "$@"
