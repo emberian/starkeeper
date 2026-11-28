@@ -43,6 +43,8 @@ class RadialHostProfile:
     # the potential from the enclosed mass to keep force and work consistent.
     phi: list[float] = field(default_factory=list)
     gas_r: list[float] = field(default_factory=list)
+    age_yr: float | None = None
+    model_number: int | None = None
 
     def __post_init__(self):
         if len(self.gas_r) == 0:
@@ -123,12 +125,17 @@ def load_mesa_host_profile(
         return [number(row[j]) for row in rows]
 
     rows = [line.split() for line in reversed(lines[index + 1 :]) if line.strip()]
-    r = (
-        [v * R_SUN for v in column("radius")]
-        if "radius" in cols
-        else [10**v * R_SUN for v in column("logR")]
+    if "radius_cm" in cols:
+        r = [v * 0.01 for v in column("radius_cm")]
+    elif "radius" in cols:
+        r = [v * R_SUN for v in column("radius")]
+    else:
+        r = [10**v * R_SUN for v in column("logR")]
+    mass = (
+        [v * 1e-3 for v in column("mass_grams")]
+        if "mass_grams" in cols
+        else [v * M_SUN for v in column("mass")]
     )
-    mass = [v * M_SUN for v in column("mass")]
     rho = [10**v * 1.0e3 for v in column("logRho")]
     cs = [v * 0.01 for v in column("csound")]
     if "dm" in cols and not math.isclose(column("dm")[0] * 1e-3, mass[0], rel_tol=1e-4):
@@ -140,8 +147,27 @@ def load_mesa_host_profile(
         if "rmid" in cols
         else [((a**3 + b**3) / 2) ** (1 / 3) for a, b in zip([0.0] + r[:-1], r)]
     )
+    metadata = {}
+    for i, line in enumerate(lines[:index]):
+        names = line.split()
+        if "star_age" in names and "model_number" in names:
+            values = lines[i + 1].split()
+            metadata = {
+                "age_yr": number(values[names.index("star_age")]),
+                "model_number": int(values[names.index("model_number")]),
+            }
+            break
     return RadialHostProfile(
-        key, mass[-1], r[-1], kappa_es, [0.0] + r, [0.0] + mass, rho, cs, gas_r=gas_r
+        key,
+        mass[-1],
+        r[-1],
+        kappa_es,
+        [0.0] + r,
+        [0.0] + mass,
+        rho,
+        cs,
+        gas_r=gas_r,
+        **metadata,
     )
 
 
@@ -180,16 +206,29 @@ def ostriker_coulomb_integral(mach: float, xmin: float) -> float:
     )
 
 
-def drag_deceleration(
-    host, m_bh, r, speed, rho, cs, wake_scale=1.0, *, enclosed=None, wake_age=None
+def drag_and_loading(
+    host,
+    m_bh,
+    r,
+    speed,
+    rho,
+    cs,
+    wake_scale=1.0,
+    *,
+    enclosed=None,
+    wake_age=None,
+    retained_bhl_lambda=None,
 ):
-    """Local wake plus capped BHL momentum loading, holding seed mass fixed.
+    """Return drag magnitude [m/s²] and fractional rest-mass supply [1/s].
+
+    Default momentum loading uses Eddington-capped BHL supply (lambda=1).
+    Passing a BHL lambda models unthrottled retention and its momentum drag.
 
     The front's reach (V+c_s)t_w is bounded by wake_scale*min(R,c_s^2/g).
     On first passage its age is also bounded by time elapsed since gas entry.
     """
-    if rho <= 0 or speed == 0:
-        return 0.0
+    if rho <= 0:
+        return 0.0, 0.0
     v2 = cs * cs + speed * speed
     r_min = max(2 * G * m_bh / C_LIGHT**2, 2 * G * m_bh / v2)
     m = host.gravity(r)[0] if enclosed is None else enclosed
@@ -207,10 +246,18 @@ def drag_deceleration(
     coeff = 4 * math.pi * G**2 * m_bh * rho
     # Eddington limit for supplied rest mass at epsilon = 0.08; this small
     # kinematic term uses a fixed scattering opacity, independent of core feedback.
-    mass_rate_per_kg = min(
-        coeff / v2**1.5, 4 * math.pi * G / (0.08 * host.kappa_es * C_LIGHT)
-    )
-    return coeff * wake / speed**2 + mass_rate_per_kg * speed
+    bhl = coeff / v2**1.5
+    if retained_bhl_lambda is None:
+        supply = min(bhl, 4 * math.pi * G / (0.08 * host.kappa_es * C_LIGHT))
+    else:
+        supply = retained_bhl_lambda * bhl
+    wake_accel = coeff * wake / speed**2 if speed else 0.0
+    return wake_accel + supply * speed, supply
+
+
+def drag_deceleration(host, m_bh, r, speed, rho, cs, wake_scale=1.0, **options):
+    """Magnitude of wake and momentum drag [m/s²]."""
+    return drag_and_loading(host, m_bh, r, speed, rho, cs, wake_scale, **options)[0]
 
 
 def subsonic_core_settling_times(host, m_bh=M_CERES):
@@ -223,6 +270,9 @@ def subsonic_core_settling_times(host, m_bh=M_CERES):
         "rho_c_kg_m3": rho,
         "cs_c_m_s": cs,
         "t_vel_efold_yr": 1 / (gamma * YR_SEC),
+        "core_uncapped_BHL_mass_time_yr": 1 / (3 * gamma * YR_SEC),
+        "core_capped_rest_mass_time_yr": 1 / (acc * YR_SEC),
+        "core_BHL_over_capped_supply": 3 * gamma / acc,
         "t_amp_efold_yr": 2 / (gamma * YR_SEC),
         "t_amp_100x_yr": 2 * math.log(100) / (gamma * YR_SEC),
         "with_loading_amp_100x_yr": 2 * math.log(100) / ((gamma + acc) * YR_SEC),
@@ -238,7 +288,7 @@ def planar_orbit(
     wake_scale=1.0,
     exit_surface=False,
     gas_omega_rad_s=0.0,
-    rtol=3e-9,
+    rtol=3e-7,
     max_step_dyn=0.045,
     dense=False,
 ):
@@ -370,7 +420,7 @@ def quadrature(order):
     return np.polynomial.legendre.leggauss(order)
 
 
-def secular_rates(host, m_bh, rp, ra, wake_scale, order):
+def secular_rates(host, m_bh, rp, ra, wake_scale, order, retained_bhl_lambda=None):
     """Average energy and angular momentum losses over a conservative rosette.
 
     At turning point b, dr_b/dt = <(v_b^2-v^2) a/v>/(g_b-h^2/b^3).
@@ -384,12 +434,20 @@ def secular_rates(host, m_bh, rp, ra, wake_scale, order):
         dm_dr = 3 * host.shell_a[i] * ra**2 if ra < host.radius else 0.0
         mass, rho, cs, _ = host.sample(ra)
         vc = math.sqrt(ga * ra)
-        accel = drag_deceleration(
-            host, m_bh, ra, vc, rho, cs, wake_scale, enclosed=mass
+        accel, supply = drag_and_loading(
+            host,
+            m_bh,
+            ra,
+            vc,
+            rho,
+            cs,
+            wake_scale,
+            enclosed=mass,
+            retained_bhl_lambda=retained_bhl_lambda,
         )
         dln = -2 * accel / (vc * (1 + ra * dm_dr / mass))
         radial_period = 2 * math.pi * math.sqrt(ra**3 / (G * (mass + ra * dm_dr)))
-        return dln, dln, radial_period
+        return dln, dln, radial_period, supply
 
     h2 = angular_momentum_sq(host, rp, ra)
     phip, phia = host.gravity(rp)[1], host.gravity(ra)[1]
@@ -418,7 +476,7 @@ def secular_rates(host, m_bh, rp, ra, wake_scale, order):
     if end_gas < math.pi:
         cuts.append(math.pi)
     nodes, weights = quadrature(order)
-    time, at_peri, at_apo = 0.0, 0.0, 0.0
+    time, at_peri, at_apo, fractional_supply = 0.0, 0.0, 0.0, 0.0
     for a, b in itertools.pairwise(cuts):
         for node, weight in zip(nodes, weights):
             th = 0.5 * ((b - a) * node + b + a)
@@ -432,9 +490,19 @@ def secular_rates(host, m_bh, rp, ra, wake_scale, order):
                 )
             dt = 0.25 * (b - a) * (ra - rp) * weight * math.sin(th) / math.sqrt(vr2)
             v = math.sqrt(v2)
-            drag = (
-                drag_deceleration(host, m_bh, r, v, rho, cs, wake_scale, enclosed=m) / v
+            accel, supply = drag_and_loading(
+                host,
+                m_bh,
+                r,
+                v,
+                rho,
+                cs,
+                wake_scale,
+                enclosed=m,
+                retained_bhl_lambda=retained_bhl_lambda,
             )
+            drag = accel / v
+            fractional_supply += supply * dt
             time += dt
             at_peri += 2 * (phi - phip) * drag * dt
             at_apo += 2 * (phi - phia) * drag * dt
@@ -442,6 +510,7 @@ def secular_rates(host, m_bh, rp, ra, wake_scale, order):
         at_peri / (rp * time * (gp - h2 / rp**3)),
         at_apo / (ra * time * (ga - h2 / ra**3)),
         2 * time,
+        fractional_supply / time,
     )
 
 
@@ -454,8 +523,14 @@ def bound_inspiral(
     final_apo=0.01,
     wake_scale=1.0,
     order=40,
+    retained_bhl_lambda=None,
 ):
-    """Use logarithmic apocenter as the clock for a weakly dissipative orbit."""
+    """Evolve the two turning radii using logarithmic apocenter as the clock.
+
+    If retained_bhl_lambda is set, evolve seed mass from the BHL supply, with
+    the same momentum loading, and terminate at the first doubling. This
+    sensitivity holds the hydrostatic host fixed and ignores radiative feedback.
+    """
     if (
         not 0 < peri_fraction < min(1.0, apo_fraction)
         or not 0 < final_apo < apo_fraction
@@ -467,17 +542,36 @@ def bound_inspiral(
     def rhs(x, state):
         rp = math.exp(state[0]) * host.radius
         ra = apo_fraction * math.exp(-x) * host.radius
-        dlp, dla, _ = secular_rates(host, m_bh, rp, ra, wake_scale, order)
+        mass = m_bh if retained_bhl_lambda is None else m_bh * math.exp(state[2])
+        dlp, dla, _, supply = secular_rates(
+            host, mass, rp, ra, wake_scale, order, retained_bhl_lambda
+        )
         if dla >= 0:
             raise RuntimeError("apocenter did not decay")
-        return [-dlp / dla, -1 / (dla * YR_SEC)]
+        rates = [-dlp / dla, -1 / (dla * YR_SEC)]
+        if retained_bhl_lambda is not None:
+            rates.append(-supply / dla)
+        return rates
+
+    def doubled(x, state):
+        return state[2] - math.log(2)
+
+    doubled.terminal, doubled.direction = True, 1.0
+    initial = [math.log(peri_fraction), 0.0]
+    tolerances = [5e-7, 1e-10]
+    if retained_bhl_lambda is not None:
+        if retained_bhl_lambda <= 0:
+            raise ValueError("retained BHL lambda must be positive")
+        initial.append(0.0)
+        tolerances.append(5e-7)
 
     sol = solve_ivp(
         rhs,
         (0.0, math.log(apo_fraction / final_apo)),
-        [math.log(peri_fraction), 0.0],
+        initial,
         rtol=1e-4,
-        atol=[5e-7, 1e-10],
+        atol=tolerances,
+        events=doubled if retained_bhl_lambda is not None else None,
         max_step=0.10,
         dense_output=True,
     )

@@ -52,7 +52,7 @@ def sampled_inspiral(host, mass, sol, order=40):
     for x in np.linspace(0.0, math.log(APO / CORE), 120):
         lrp, t = sol.sol(x)
         ra, rp = APO * math.exp(-x), math.exp(lrp)
-        dlp, dla, period = secular_rates(
+        dlp, dla, period, _ = secular_rates(
             host, mass, rp * host.radius, ra * host.radius, 1.0, order
         )
         rows.append(
@@ -72,7 +72,7 @@ def sampled_inspiral(host, mass, sol, order=40):
 def direct_bound(host, mass, rp, ra, n_periods):
     R = host.radius
     h2 = angular_momentum_sq(host, rp * R, ra * R)
-    _dlp, dla, period = secular_rates(host, mass, rp * R, ra * R, 1.0, 64)
+    _dlp, dla, period, _ = secular_rates(host, mass, rp * R, ra * R, 1.0, 64)
     sol = planar_orbit(
         host,
         mass,
@@ -217,7 +217,12 @@ def main():
     parser.add_argument("profile", type=Path)
     parser.add_argument("--output", default=HERE, type=Path)
     args = parser.parse_args()
-    host = load_mesa_host_profile(args.profile, key="jupiter_4p57Gyr")
+    host = load_mesa_host_profile(args.profile)
+    host.key = (
+        f"mesa_model_{host.model_number}"
+        if host.model_number is not None
+        else "mesa_host"
+    )
     results = args.output / "results"
     plots = args.output / "figures"
     results.mkdir(parents=True, exist_ok=True)
@@ -245,6 +250,8 @@ def main():
         last_h = math.sqrt(angular_momentum_sq(host, last_peri, CORE * host.radius))
         peri_mach = last_h / (last_peri * host.sample(last_peri)[2])
         bondi = 2 * G * mass / host.cs[0] ** 2
+        amp_time = core["with_loading_amp_100x_yr"] / math.log(100)
+        core_to_bondi_time = amp_time * math.log(CORE * host.radius / bondi)
         equal_mass_r = brentq(
             lambda r, seed=mass: host.gravity(r)[0] - seed, 0.0, host.radius
         )
@@ -252,9 +259,7 @@ def main():
         if amp_ratio <= 1:
             equal_mass_time = sol.sol(math.log(APO * host.radius / equal_mass_r))[1]
         else:
-            equal_mass_time = core_time + core["with_loading_amp_100x_yr"] * math.log(
-                amp_ratio
-            ) / math.log(100)
+            equal_mass_time = core_time + amp_time * math.log(amp_ratio)
         max_mass_loading = (
             4 * math.pi * G * core_time * YR_SEC / (0.08 * host.kappa_es * C_LIGHT)
         )
@@ -273,6 +278,8 @@ def main():
                     s["frac_apo_loss_per_period"] for s in states
                 ),
                 core_Bondi_radius_m=bondi,
+                formal_core_to_Bondi_amplitude_yr=core_to_bondi_time,
+                formal_grazing_to_Bondi_amplitude_yr=core_time + core_to_bondi_time,
                 nominal_100x_endpoint_m=CORE * host.radius / 100,
                 equal_enclosed_mass_radius_R=equal_mass_r / host.radius,
                 formal_to_equal_enclosed_mass_yr=equal_mass_time,
@@ -299,8 +306,15 @@ def main():
     fine = bound_inspiral(host, M_CERES, order=80)
     shorter = bound_inspiral(host, M_CERES, wake_scale=0.25)
     shallow = bound_inspiral(host, M_CERES, peri_fraction=0.99)
+    retained = bound_inspiral(host, M_CERES, retained_bhl_lambda=0.25)
+    mass_gain = math.expm1(retained.y[2, -1])
+    retained_event = "mass_doubled" if retained.t_events[0].size else "reached_0p01R"
     omega = 2 * math.pi / (9.925 * 3600)
     check = dict(
+        profile_age_yr=host.age_yr,
+        profile_model_number=host.model_number,
+        host_mass_kg=host.mass,
+        host_face_radius_m=host.radius,
         direct_check_mass_kg=1e23,
         direct_check_peri_R=GRAZE,
         direct_check_apo_R=APO,
@@ -309,12 +323,21 @@ def main():
         ceres_radial_tight_m_s=capture_ceiling(
             host, M_CERES, 0.0, rtol=3e-11, max_step_dyn=0.015
         ),
+        ceres_shallow_tight_m_s=capture_ceiling(
+            host, M_CERES, 0.99, rtol=3e-10, max_step_dyn=0.015
+        ),
         ceres_radial_quarter_wake_m_s=capture_ceiling(
             host, M_CERES, 0.0, wake_scale=0.25
         ),
         ceres_grazing_quarter_wake_m_s=capture_ceiling(
             host, M_CERES, 0.9, wake_scale=0.25
         ),
+        retained_BHL_lambda=0.25,
+        retained_event=retained_event,
+        retained_event_time_yr=retained.y[1, -1],
+        retained_mass_gain_over_seed=mass_gain,
+        retained_event_peri_R=math.exp(retained.y[0, -1]),
+        retained_event_apo_R=APO * math.exp(-retained.t[-1]),
         solid_body_spin_period_hr=9.925,
         ceres_grazing_prograde_m_s=capture_ceiling(
             host, M_CERES, GRAZE, gas_omega_rad_s=omega
