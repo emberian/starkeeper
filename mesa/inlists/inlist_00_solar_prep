@@ -1,0 +1,38 @@
+! Base inlist: prepares a 1.0 Msun, Z=0.0142 solar-age (4.57 Gyr) main-sequence model
+! with pp_extras.net (tracking H, He3, He4, Li7, Be7, B8, CNO) and saves solar_4p57Gyr.mod.
+
+&star_job
+   create_pre_main_sequence_model = .true.
+   save_model_when_terminate = .true.
+   save_model_filename = 'solar_4p57Gyr.mod'
+
+   change_initial_net = .true.
+   new_net_name = 'pp_extras.net'
+
+   history_columns_file = 'history_columns.list'
+   profile_columns_file = 'profile_columns.list'
+   pgstar_flag = .false.
+/ ! end of star_job namelist
+
+&eos
+/ ! end of eos namelist
+
+&kap
+   Zbase = 0.0142d0
+/ ! end of kap namelist
+
+&controls
+   initial_mass = 1.0d0
+   initial_z = 0.0142d0
+   initial_y = 0.2703d0
+   mixing_length_alpha = 1.90d0
+
+   max_age = 4.57d9
+   max_years_for_timestep = 5.0d7
+
+   write_profiles_flag = .true.
+   profile_interval = 200
+   history_interval = 1
+   terminal_interval = 50
+   logs_directory = 'LOGS_00_solar_prep'
+/ ! end of controls namelist
