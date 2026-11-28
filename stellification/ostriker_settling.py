@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
-"""
-ostriker_settling.py — Mach-Dependent Gaseous Dynamical Friction & BHL Capture Inside Stellar/Planetary Hosts
+"""Planar orbits and finite-wake dynamical friction inside spherical MESA hosts.
 
-Implements Ostriker (1999, ApJ 513, 252, Eqs. 12-15) exact finite-cutoff acoustic wake drag
-across subsonic, transonic (|M - 1| < r_min / r_max), and supersonic regimes, combined with
-Eddington-capped Bondi-Hoyle-Lyttleton momentum drag, over radial host profiles (either loaded
-from a MESA profile.data file or an exact n = 1 Jovian polytrope benchmark).
+The gas is at rest. Ostriker (1999, ApJ 513, 252) solves a linear wake for
+uniform rectilinear motion. Applying it locally on a curved orbit requires a
+wake extent and renewal prescription. All distances, masses and times are SI.
 """
 
 from __future__ import annotations
 
 import bisect
+import itertools
 import math
-import pathlib
-from dataclasses import dataclass
-from typing import List, Tuple
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
 
 G = 6.67430e-11
-C_LIGHT = 2.99792458e8
+C_LIGHT = 299792458.0
 YR_SEC = 365.25 * 86400.0
-
-M_SUN = 1.98847e30
+M_SUN = 1.3271244e20 / G  # r26.04.1 const_def, IAU nominal solar GM
 R_SUN = 6.957e8
 M_JUP = 1.89813e27
 R_JUP = 6.9911e7
@@ -32,167 +34,460 @@ class RadialHostProfile:
     key: str
     mass: float
     radius: float
-    kappa_es: float          # m^2 kg^-1
-    r_grid: List[float]      # strictly increasing [m], 0..R
-    m_enc: List[float]       # [kg]
-    rho: List[float]         # [kg m^-3]
-    cs: List[float]          # [m s^-1]
-    phi: List[float]         # [J kg^-1], phi(R) = -G M / R
+    kappa_es: float
+    r_grid: list[float]  # outer faces, including origin [m]
+    m_enc: list[float]  # enclosed mass at the same faces [kg]
+    rho: list[float]  # local gas properties at gas_r [SI]
+    cs: list[float]
+    gas_r: list[float] = field(default_factory=list)
 
-    def sample(self, r: float) -> Tuple[float, float, float, float]:
-        """Return (M_enc, rho, c_s, Phi) at radius r >= 0."""
-        if r <= 0.0:
-            return 0.0, self.rho[0], self.cs[0], self.phi[0]
+    def __post_init__(self):
+        if not self.gas_r:
+            self.gas_r = self.r_grid
+        if any(b <= a for a, b in zip(self.r_grid, self.r_grid[1:])):
+            raise ValueError("MESA cell face radii must increase outward")
+        if any(b < a for a, b in zip(self.m_enc, self.m_enc[1:])):
+            raise ValueError("MESA enclosed mass must increase outward")
+        # Within a shell of constant mean density, m(r) = Ar^3 + B. The
+        # potential below integrates this same force law exactly, including
+        # the harmonic central cell and the exterior Kepler orbit.
+        self.shell_a = []
+        self.shell_b = []
+        self.phi = [0.0] * len(self.r_grid)
+        self.phi[-1] = -G * self.mass / self.radius
+        for i, (a, b) in enumerate(zip(self.r_grid, self.r_grid[1:])):
+            coef = (self.m_enc[i + 1] - self.m_enc[i]) / (
+                (b - a) * (a * a + a * b + b * b)
+            )
+            self.shell_a.append(coef)
+            self.shell_b.append(self.m_enc[i] - coef * a**3)
+        for i in reversed(range(len(self.shell_a))):
+            self.phi[i] = self.phi[i + 1] - self.potential_step(
+                i, self.r_grid[i], self.r_grid[i + 1]
+            )
+
+    def potential_step(self, i, a, b):
+        inv_term = self.shell_b[i] / (a * b) if a else 0.0
+        return G * (b - a) * (0.5 * self.shell_a[i] * (b + a) + inv_term)
+
+    def gravity(self, r):
+        """Enclosed mass and Newtonian potential, zero at infinity."""
         if r >= self.radius:
-            return self.mass, 0.0, self.cs[-1], -G * self.mass / r
-        r1 = self.r_grid[1]
-        if r <= r1 and r1 > 0.0:
-            rho_c = self.rho[0]
-            m_r = (4.0 / 3.0) * math.pi * rho_c * (r ** 3)
-            phi_r = self.phi[0] + (2.0 / 3.0) * math.pi * G * rho_c * (r * r)
-            u = (r / r1) ** 2
-            return m_r, rho_c + u * (self.rho[1] - rho_c), self.cs[0] + u * (self.cs[1] - self.cs[0]), phi_r
-        idx = min(max(0, bisect.bisect_right(self.r_grid, r) - 1), len(self.r_grid) - 2)
-        ra, rb = self.r_grid[idx], self.r_grid[idx + 1]
-        w = (r - ra) / max(rb - ra, 1.0e-30)
+            return self.mass, -G * self.mass / r
+        i = bisect.bisect_right(self.r_grid, r) - 1
+        a = self.r_grid[i]
+        m = self.m_enc[i] + self.shell_a[i] * (r - a) * (r * r + r * a + a * a)
+        return m, self.phi[i] + self.potential_step(i, a, r)
+
+    def sample(self, r: float) -> tuple[float, float, float, float]:
+        """Return enclosed mass, gas density, adiabatic sound speed and potential."""
+        m, phi = self.gravity(r)
+        if r >= self.radius:
+            return m, 0.0, self.cs[-1], phi
+        i = bisect.bisect_right(self.gas_r, r) - 1
+        if i < 0:
+            return m, self.rho[0], self.cs[0], phi
+        if i >= len(self.gas_r) - 1:
+            return m, self.rho[-1], self.cs[-1], phi
+        w = (r - self.gas_r[i]) / (self.gas_r[i + 1] - self.gas_r[i])
         return (
-            self.m_enc[idx] + w * (self.m_enc[idx + 1] - self.m_enc[idx]),
-            self.rho[idx] + w * (self.rho[idx + 1] - self.rho[idx]),
-            self.cs[idx] + w * (self.cs[idx + 1] - self.cs[idx]),
-            self.phi[idx] + w * (self.phi[idx + 1] - self.phi[idx]),
+            m,
+            self.rho[i] + w * (self.rho[i + 1] - self.rho[i]),
+            self.cs[i] + w * (self.cs[i + 1] - self.cs[i]),
+            phi,
         )
 
 
-def _potential_from_enclosed_mass(r_grid: List[float], m_enc: List[float], mass: float, radius: float) -> List[float]:
-    n = len(r_grid)
-    phi = [0.0] * n
-    phi[-1] = -G * mass / radius
-    for i in range(n - 2, -1, -1):
-        ra, rb = r_grid[i], r_grid[i + 1]
-        gb = G * m_enc[i + 1] / (rb * rb) if rb > 0.0 else 0.0
-        ga = G * m_enc[i] / (ra * ra) if ra > 0.0 else 0.0
-        phi[i] = phi[i + 1] - 0.5 * (ga + gb) * (rb - ra)
-    return phi
+def load_mesa_host_profile(
+    profile_path: Path, key: str = "mesa_host", kappa_es: float = 0.0348
+) -> RadialHostProfile:
+    """Load a coreless MESA text profile, preserving the face/center distinction."""
+    lines = Path(profile_path).read_text().splitlines()
+    index = next(
+        i
+        for i, line in enumerate(lines)
+        if "zone" in line.split() and "csound" in line.split()
+    )
+    cols = lines[index].split()
 
+    def number(v):
+        return float(v.replace("D", "E").replace("d", "e"))
 
-def load_mesa_host_profile(profile_path: pathlib.Path, key: str = "mesa_host", kappa_es: float = 0.0348) -> RadialHostProfile:
-    """Load a MESA profile.data file (outer-to-inner zones) into SI RadialHostProfile."""
-    lines = profile_path.read_text().splitlines()
-    col_names = lines[5].split()
-    rows = []
-    for ln in lines[6:]:
-        parts = ln.split()
-        if parts:
-            rows.append({k: float(v.replace("D", "E")) for k, v in zip(col_names, parts)})
-    rows.reverse()  # inner to outer
+    def column(name):
+        j = cols.index(name)
+        return [number(row[j]) for row in rows]
 
-    r_grid = [0.0]
-    m_enc = [0.0]
-    rho = [10.0 ** rows[0]["logRho"] * 1.0e3]
-    cs = [rows[0]["csound"] * 1.0e-2]
-    for r in rows:
-        rad_m = (10.0 ** r["logR"]) * R_SUN if "logR" in r else r["radius"] * R_SUN
-        mass_kg = r["mass"] * M_SUN
-        rho_si = (10.0 ** r["logRho"]) * 1.0e3
-        cs_si = r["csound"] * 1.0e-2
-        if rad_m > r_grid[-1]:
-            r_grid.append(rad_m)
-            m_enc.append(mass_kg)
-            rho.append(rho_si)
-            cs.append(cs_si)
-    phi = _potential_from_enclosed_mass(r_grid, m_enc, m_enc[-1], r_grid[-1])
-    return RadialHostProfile(key=key, mass=m_enc[-1], radius=r_grid[-1], kappa_es=kappa_es, r_grid=r_grid, m_enc=m_enc, rho=rho, cs=cs, phi=phi)
+    rows = [line.split() for line in reversed(lines[index + 1 :]) if line.strip()]
+    r = (
+        [v * R_SUN for v in column("radius")]
+        if "radius" in cols
+        else [10**v * R_SUN for v in column("logR")]
+    )
+    mass = [v * M_SUN for v in column("mass")]
+    rho = [10**v * 1.0e3 for v in column("logRho")]
+    cs = [v * 0.01 for v in column("csound")]
+    if "dm" in cols and not math.isclose(column("dm")[0] * 1e-3, mass[0], rel_tol=1e-4):
+        raise ValueError(
+            "central mass/cavity in input: an off-center capture model requires a coreless profile"
+        )
+    gas_r = (
+        [v * R_SUN for v in column("rmid")]
+        if "rmid" in cols
+        else [((a**3 + b**3) / 2) ** (1 / 3) for a, b in zip([0.0] + r[:-1], r)]
+    )
+    return RadialHostProfile(
+        key, mass[-1], r[-1], kappa_es, [0.0] + r, [0.0] + mass, rho, cs, gas_r
+    )
 
 
 def build_jupiter_n1_benchmark(n_pts: int = 1200) -> RadialHostProfile:
-    """Analytic n = 1 polytrope benchmark for Jupiter: theta(xi) = sin(xi)/xi."""
-    mean_rho = 3.0 * M_JUP / (4.0 * math.pi * (R_JUP ** 3))
-    rho_c = (math.pi ** 2 / 3.0) * mean_rho
-    a_len = R_JUP / math.pi
-    k_poly = 2.0 * math.pi * G * (a_len ** 2)
-    r_grid, m_enc, rho, cs = [], [], [], []
-    for i in range(n_pts):
-        u = i / (n_pts - 1)
-        r = R_JUP * u
-        xi = math.pi * u
-        if xi < 1.0e-7:
-            theta = 1.0 - (xi * xi) / 6.0
-            m_r = (4.0 / 3.0) * math.pi * rho_c * (r ** 3)
-        elif i == n_pts - 1:
-            theta, m_r = 0.0, M_JUP
-        else:
-            theta = math.sin(xi) / xi
-            m_r = 4.0 * math.pi * rho_c * (a_len ** 3) * (math.sin(xi) - xi * math.cos(xi))
-        rho_r = max(0.0, rho_c * theta)
-        cs_r = math.sqrt(max(900.0 ** 2, 2.0 * k_poly * rho_r))
-        r_grid.append(r)
-        m_enc.append(m_r)
-        rho.append(rho_r)
-        cs.append(cs_r)
-    phi = _potential_from_enclosed_mass(r_grid, m_enc, M_JUP, R_JUP)
-    return RadialHostProfile("jupiter_n1", M_JUP, R_JUP, 0.0348, r_grid, m_enc, rho, cs, phi)
+    """Coreless n=1 polytrope with an outer sound speed floor, for comparison."""
+    r = np.linspace(0.0, R_JUP, n_pts)
+    xi = r * math.pi / R_JUP
+    rho_c = math.pi * M_JUP / (4 * R_JUP**3)
+    rho = rho_c * np.sinc(xi / math.pi)
+    rho[-1] = 0.0
+    mass = M_JUP / math.pi * (np.sin(xi) - xi * np.cos(xi))
+    cs = np.sqrt(np.maximum(900.0**2, 4 * math.pi * G * (R_JUP / math.pi) ** 2 * rho))
+    return RadialHostProfile(
+        "jupiter_n1", M_JUP, R_JUP, 0.0348, list(r), list(mass), list(rho), list(cs)
+    )
 
 
 def ostriker_coulomb_integral(mach: float, xmin: float) -> float:
-    """Exact Ostriker (1999, Eq. 13) wake integral I(M, xmin = r_min / r_max)."""
-    if mach <= 0.0:
+    """Eq. 13 integrated over x >= xmin = r_min/(c_s t_w), including Mach 1."""
+    if xmin <= 0:
+        raise ValueError("inner wake cutoff must be positive")
+    if mach <= 0 or xmin >= 1 + mach:
         return 0.0
-    xmin_c = max(1.0e-15, min(0.5, xmin))
-    if mach < 1.0e-3 and (1.0 - mach) > xmin_c:
-        m2 = mach * mach
-        return (mach * m2) * (1.0 / 3.0 + m2 * (0.2 + m2 / 7.0))
-    if mach <= 1.0:
-        x1 = max(xmin_c, 1.0 - mach)
-        x2 = 1.0 + mach
-        if x2 <= x1:
-            return 0.0
-        if x1 == 1.0 - mach:
-            return 0.5 * math.log((1.0 + mach) / (1.0 - mach)) - mach
-        return max(0.0, 0.5 * math.log(x2 / x1) + 0.25 * (1.0 - mach * mach) * (1.0 / x2 - 1.0 / x1) - 0.25 * (x2 - x1))
-    if xmin_c <= mach - 1.0:
-        return max(0.0, 0.5 * math.log(1.0 - 1.0 / (mach * mach)) + math.log(mach / xmin_c))
-    x_cone = math.sqrt(mach * mach - 1.0)
-    val = math.log(x_cone / xmin_c) if xmin_c < x_cone else 0.0
-    xa, xb = max(xmin_c, mach - 1.0), max(xmin_c, x_cone)
-    if xb > xa:
-        val += -0.5 * math.log(xb / xa) + 0.25 * (1.0 - mach * mach) * (1.0 / xb - 1.0 / xa) - 0.25 * (xb - xa)
-    xc, xd = max(xmin_c, x_cone), max(xmin_c, mach + 1.0)
-    if xd > xc:
-        val += 0.5 * math.log(xd / xc) + 0.25 * (1.0 - mach * mach) * (1.0 / xd - 1.0 / xc) - 0.25 * (xd - xc)
-    return max(0.0, val)
+    if mach < 1 and xmin <= 1 - mach:
+        if mach < 0.01:
+            return mach**3 * (1 / 3 + mach * mach * (1 / 5 + mach * mach / 7))
+        return math.atanh(mach) - mach
+    if mach > 1 and xmin <= mach - 1:
+        return math.log(mach / xmin) + 0.5 * math.log1p(-1 / mach**2)
+    lo, hi = xmin, 1 + mach
+    return max(
+        0.0,
+        0.5 * math.log(hi / lo)
+        + 0.25 * (1 - mach * mach) * (1 / hi - 1 / lo)
+        - 0.25 * (hi - lo),
+    )
 
 
-def drag_deceleration(host: RadialHostProfile, m_bh: float, r: float, speed: float, rho: float, cs: float) -> float:
-    """Return |a_df + a_acc| [m s^-2] at radius r and relative speed."""
-    if rho <= 0.0 or speed <= 1.0e-12:
+def drag_deceleration(
+    host, m_bh, r, speed, rho, cs, wake_scale=1.0, *, enclosed=None, wake_age=None
+):
+    """Local wake plus capped BHL momentum loading, holding seed mass fixed.
+
+    The front's reach (V+c_s)t_w is bounded by wake_scale*min(R,c_s^2/g).
+    On first passage its age is also bounded by time elapsed since gas entry.
+    """
+    if rho <= 0 or speed == 0:
         return 0.0
-    v_eff2 = cs * cs + speed * speed
-    r_min = max(2.0 * G * m_bh / (C_LIGHT * C_LIGHT), 2.0 * G * m_bh / v_eff2)
-    r_max = max(10.0 * r_min, min(host.radius, max(0.35 * host.radius, r)))
-    i_ost = ostriker_coulomb_integral(speed / cs, r_min / r_max)
-    a_df = 4.0 * math.pi * (G ** 2) * m_bh * rho * i_ost / (speed * speed)
-    mdot_bhl = 4.0 * math.pi * (G ** 2) * (m_bh ** 2) * rho / (v_eff2 ** 1.5)
-    mdot_edd = (4.0 * math.pi * G * m_bh * C_LIGHT / host.kappa_es) / (0.08 * C_LIGHT * C_LIGHT)
-    return a_df + (min(mdot_bhl, mdot_edd) / m_bh) * speed
+    v2 = cs * cs + speed * speed
+    r_min = max(2 * G * m_bh / C_LIGHT**2, 2 * G * m_bh / v2)
+    m = host.gravity(r)[0] if enclosed is None else enclosed
+    length = wake_scale * min(
+        host.radius, cs * cs * r * r / (G * m) if m else host.radius
+    )
+    mach = speed / cs
+    if wake_age is not None:
+        length = min(length, (speed + cs) * wake_age)
+    wake = (
+        ostriker_coulomb_integral(mach, r_min * (1 + mach) / length)
+        if length > 0
+        else 0.0
+    )
+    coeff = 4 * math.pi * G**2 * m_bh * rho
+    # Eddington limit for supplied rest mass at epsilon = 0.08; this small
+    # kinematic term uses a fixed scattering opacity, independent of core feedback.
+    mass_rate_per_kg = min(
+        coeff / v2**1.5, 4 * math.pi * G / (0.08 * host.kappa_es * C_LIGHT)
+    )
+    return coeff * wake / speed**2 + mass_rate_per_kg * speed
 
 
-def subsonic_core_settling_times(host: RadialHostProfile, m_bh: float = M_CERES) -> dict:
-    """Return velocity damping time t_v, harmonic amplitude e-folding time 2*t_v, and 100x damping time."""
-    _, rho_c, cs_c, _ = host.sample(0.0)
-    t_vel_s = 3.0 * (cs_c ** 3) / (4.0 * math.pi * (G ** 2) * m_bh * rho_c)
-    t_amp_efold_yr = (2.0 * t_vel_s) / YR_SEC
+def subsonic_core_settling_times(host, m_bh=M_CERES):
+    """Weak-damping harmonic core limit; a finite wake may weaken after renewal."""
+    _, rho, cs, _ = host.sample(0.0)
+    gamma = 4 * math.pi * G**2 * m_bh * rho / (3 * cs**3)
+    acc = min(3 * gamma, 4 * math.pi * G / (0.08 * host.kappa_es * C_LIGHT))
     return {
         "host": host.key,
-        "rho_c_kg_m3": rho_c,
-        "cs_c_m_s": cs_c,
-        "t_vel_efold_yr": t_vel_s / YR_SEC,
-        "t_amp_efold_yr": t_amp_efold_yr,
-        "t_amp_100x_yr": math.log(100.0) * t_amp_efold_yr,
+        "rho_c_kg_m3": rho,
+        "cs_c_m_s": cs,
+        "t_vel_efold_yr": 1 / (gamma * YR_SEC),
+        "t_amp_efold_yr": 2 / (gamma * YR_SEC),
+        "t_amp_100x_yr": 2 * math.log(100) / (gamma * YR_SEC),
+        "with_loading_amp_100x_yr": 2 * math.log(100) / ((gamma + acc) * YR_SEC),
     }
 
 
+def planar_orbit(
+    host,
+    m_bh,
+    initial_state,
+    end_s,
+    *,
+    wake_scale=1.0,
+    exit_surface=False,
+    rtol=3e-9,
+    max_step_dyn=0.045,
+    dense=False,
+):
+    """Integrate (x,y,vx,vy,specific drag work) in planetary dynamical units.
+
+    A separate work state starts at zero to resolve captures where v_inf^2 is
+    many orders smaller than the surface kinetic or potential energy.
+    """
+    R = host.radius
+    v0 = math.sqrt(G * host.mass / R)
+    t0 = R / v0
+
+    def rhs(t, y):
+        x, z, vx, vz, _work = y
+        radius, speed = math.hypot(x, z), math.hypot(vx, vz)
+        m, rho, cs, _ = host.sample(radius * R)
+        drag = (
+            drag_deceleration(
+                host,
+                m_bh,
+                radius * R,
+                speed * v0,
+                rho,
+                cs,
+                wake_scale,
+                enclosed=m,
+                wake_age=t * t0 if exit_surface else None,
+            )
+            * t0
+            / v0
+        )
+        gravity = (m / host.mass) / radius**3 if radius else 0.0
+        damping = drag / speed if speed else 0.0
+        return (
+            vx,
+            vz,
+            -gravity * x - damping * vx,
+            -gravity * z - damping * vz,
+            drag * speed,
+        )
+
+    def outbound(t, y):
+        return math.hypot(y[0], y[1]) - 1.0
+
+    outbound.terminal, outbound.direction = True, 1.0
+    state = np.append(np.asarray(initial_state) / [R, R, v0, v0], 0.0)
+    # Work is O(m/M); its absolute tolerance must scale even for tiny seeds.
+    atol = [rtol * 0.02] * 4 + [rtol * 0.001 * m_bh / host.mass]
+    sol = solve_ivp(
+        rhs,
+        (0.0, end_s / t0),
+        state,
+        method="DOP853",
+        rtol=rtol,
+        atol=atol,
+        max_step=max_step_dyn,
+        events=outbound if exit_surface else None,
+        dense_output=dense,
+    )
+    if not sol.success or (exit_surface and not sol.t_events[0].size):
+        raise RuntimeError(f"orbit did not finish at requested event: {sol.message}")
+    return sol
+
+
+def pass_exit(host, m_bh, peri_fraction, vinf, **options):
+    """Return positive specific drag work [J/kg] and exit specific angular momentum [m²/s].
+
+    The incoming orbit is indexed by its conservative pericenter q/R.
+    """
+    if not 0 <= peri_fraction < 1 or vinf < 0:
+        raise ValueError("require 0 <= q/R < 1 and v_inf >= 0")
+    R = host.radius
+    vsq = G * host.mass / R
+    q = peri_fraction * R
+    ell = q * math.sqrt(vinf**2 - 2 * host.gravity(q)[1])
+    vt = ell / R
+    vr = -math.sqrt(vinf**2 + 2 * vsq - vt * vt)
+    sol = planar_orbit(
+        host,
+        m_bh,
+        [R, 0, vr, vt],
+        12 * R / math.sqrt(vsq),
+        exit_surface=True,
+        **options,
+    )
+    x, y, vx, vy, work = sol.y[:, -1]
+    return work * vsq, (x * vy - y * vx) * R * math.sqrt(vsq)
+
+
+def single_pass(host, m_bh, peri_fraction, vinf, **options):
+    """Dissipated specific energy for a surface-to-surface encounter [J/kg]."""
+    return pass_exit(host, m_bh, peri_fraction, vinf, **options)[0]
+
+
+def capture_ceiling(host, m_bh, peri_fraction, **options):
+    """Solve v_inf^2/2 = integral a_drag V dt on the dissipative trajectory."""
+
+    initial_loss = single_pass(host, m_bh, peri_fraction, 0.0, **options)
+    if initial_loss == 0:
+        return 0.0
+
+    @lru_cache(maxsize=32)
+    def margin(energy_ratio):
+        if energy_ratio == 0:
+            return -1.0
+        speed = math.sqrt(2 * energy_ratio * initial_loss)
+        return (
+            energy_ratio
+            - single_pass(host, m_bh, peri_fraction, speed, **options) / initial_loss
+        )
+
+    hi = 2.0
+    while margin(hi) < 0:
+        hi *= 2
+    root = brentq(margin, 0.0, hi, xtol=1e-8, rtol=1e-8)
+    return math.sqrt(2 * initial_loss * root)
+
+
+def angular_momentum_sq(host, rp, ra):
+    return 2 * (host.gravity(ra)[1] - host.gravity(rp)[1]) / (1 / rp**2 - 1 / ra**2)
+
+
+@lru_cache(maxsize=8)
+def quadrature(order):
+    return np.polynomial.legendre.leggauss(order)
+
+
+def secular_rates(host, m_bh, rp, ra, wake_scale, order):
+    """Average energy and angular momentum losses over a conservative rosette.
+
+    At turning point b, dr_b/dt = <(v_b^2-v^2) a/v>/(g_b-h^2/b^3).
+    The cosine radial substitution resolves both square-root endpoints.
+    """
+    gp = G * host.gravity(rp)[0] / rp**2
+    ga = G * host.gravity(ra)[0] / ra**2
+    if rp >= 0.999 * ra:
+        # Near-circular limit from d(r v_c)/dt = -r a.
+        i = min(bisect.bisect_right(host.r_grid, ra) - 1, len(host.shell_a) - 1)
+        dm_dr = 3 * host.shell_a[i] * ra**2 if ra < host.radius else 0.0
+        mass, rho, cs, _ = host.sample(ra)
+        vc = math.sqrt(ga * ra)
+        accel = drag_deceleration(
+            host, m_bh, ra, vc, rho, cs, wake_scale, enclosed=mass
+        )
+        dln = -2 * accel / (vc * (1 + ra * dm_dr / mass))
+        radial_period = 2 * math.pi * math.sqrt(ra**3 / (G * (mass + ra * dm_dr)))
+        return dln, dln, radial_period
+
+    h2 = angular_momentum_sq(host, rp, ra)
+    phip, phia = host.gravity(rp)[1], host.gravity(ra)[1]
+    va2 = h2 / ra**2
+
+    def radius(th):
+        return rp + (ra - rp) * math.sin(0.5 * th) ** 2
+
+    def sonic(th):
+        _, _, cs, phi = host.sample(radius(th))
+        return va2 + 2 * (phia - phi) - cs**2
+
+    # Split quadrature at the gas surface and at any transonic resonance.
+    end_gas = (
+        math.acos(1 - 2 * (host.radius - rp) / (ra - rp))
+        if rp < host.radius < ra
+        else math.pi
+    )
+    probes = np.linspace(0.0, end_gas, 13)
+    cuts = [0.0]
+    values = [sonic(th) for th in probes]
+    for a, b, sa, sb in zip(probes, probes[1:], values, values[1:]):
+        if sa * sb < 0:
+            cuts.append(brentq(sonic, a, b))
+    cuts.append(end_gas)
+    if end_gas < math.pi:
+        cuts.append(math.pi)
+    nodes, weights = quadrature(order)
+    time, at_peri, at_apo = 0.0, 0.0, 0.0
+    for a, b in itertools.pairwise(cuts):
+        for node, weight in zip(nodes, weights):
+            th = 0.5 * ((b - a) * node + b + a)
+            r = radius(th)
+            m, rho, cs, phi = host.sample(r)
+            v2 = va2 + 2 * (phia - phi)
+            vr2 = v2 - h2 / r**2
+            if vr2 <= 0:
+                raise ArithmeticError(
+                    f"radial quadrature lost precision at {rp / host.radius:g}, {ra / host.radius:g}"
+                )
+            dt = 0.25 * (b - a) * (ra - rp) * weight * math.sin(th) / math.sqrt(vr2)
+            v = math.sqrt(v2)
+            drag = (
+                drag_deceleration(host, m_bh, r, v, rho, cs, wake_scale, enclosed=m) / v
+            )
+            time += dt
+            at_peri += 2 * (phi - phip) * drag * dt
+            at_apo += 2 * (phi - phia) * drag * dt
+    return (
+        at_peri / (rp * time * (gp - h2 / rp**3)),
+        at_apo / (ra * time * (ga - h2 / ra**3)),
+        2 * time,
+    )
+
+
+def bound_inspiral(
+    host,
+    m_bh,
+    peri_fraction=0.90,
+    apo_fraction=2.0,
+    *,
+    final_apo=0.01,
+    wake_scale=1.0,
+    order=40,
+):
+    """Use logarithmic apocenter as the clock for a weakly dissipative orbit."""
+    if (
+        not 0 < peri_fraction < min(1.0, apo_fraction)
+        or not 0 < final_apo < apo_fraction
+    ):
+        raise ValueError(
+            "bound orbit must penetrate the gas and shrink to a positive radius"
+        )
+
+    def rhs(x, state):
+        rp = math.exp(state[0]) * host.radius
+        ra = apo_fraction * math.exp(-x) * host.radius
+        dlp, dla, _ = secular_rates(host, m_bh, rp, ra, wake_scale, order)
+        if dla >= 0:
+            raise RuntimeError("apocenter did not decay")
+        return [-dlp / dla, -1 / (dla * YR_SEC)]
+
+    sol = solve_ivp(
+        rhs,
+        (0.0, math.log(apo_fraction / final_apo)),
+        [math.log(peri_fraction), 0.0],
+        rtol=1e-4,
+        atol=[5e-7, 1e-10],
+        max_step=0.10,
+        dense_output=True,
+    )
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    return sol
+
+
 if __name__ == "__main__":
-    jup = build_jupiter_n1_benchmark()
-    info = subsonic_core_settling_times(jup, M_CERES)
-    for k, v in info.items():
-        print(f"{k}: {v}")
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "profile", type=Path, nargs="?", help="MESA profile; defaults to n=1 comparison"
+    )
+    args = parser.parse_args()
+    host = (
+        load_mesa_host_profile(args.profile)
+        if args.profile
+        else build_jupiter_n1_benchmark()
+    )
+    for key, value in subsonic_core_settling_times(host).items():
+        print(f"{key}: {value}")
