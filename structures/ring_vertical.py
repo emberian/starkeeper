@@ -6,9 +6,9 @@ from scipy.constants import G, Julian_year
 from scipy.integrate import quad
 
 if __package__:
-    from .rogue_ring import A, B, OMEGA_EQ, RHO
+    from .ring_geometry import A, B, OMEGA_EQ, RHO
 else:
-    from rogue_ring import A, B, OMEGA_EQ, RHO
+    from ring_geometry import A, B, OMEGA_EQ, RHO
 
 
 def mode(n, omega, young=1e12):

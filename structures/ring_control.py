@@ -7,9 +7,11 @@ from numpy.polynomial import polynomial as poly
 from scipy import constants, linalg, optimize, special
 
 
-A = 42_361e3 / 2
-B = 40.85 * constants.au / 2
-RHO = 1000.
+if __package__:
+    from .ring_geometry import A, B, RHO, matched_softening, planar_stiffness
+else:
+    from ring_geometry import A, B, RHO, matched_softening, planar_stiffness
+
 LINE_MASS = RHO * np.pi * A**2
 MASS = LINE_MASS * (2 * np.pi * B)
 TIME = 1 / np.sqrt(4 * np.pi * constants.G * RHO)
@@ -18,8 +20,6 @@ L_SUN = 3.828e26
 X_FAST_NOMINAL = 0.58
 CELLS = round(256 * B * X_FAST_NOMINAL / A)
 DS = 2 * np.pi * B / CELLS
-# Matched toroidal n=2 static threshold (ring_global_control.py); retain 10% margin.
-MIN_HEAD_GAIN = 1.10 * 334.16546
 V0 = 1.e5
 DELAY = 0.77 + DS / V0
 SERVO = 2.
@@ -235,7 +235,8 @@ def calculate(weather_pa=1.e3, sensor_sigma=1.e-9):
 
     # Local constant-coefficient gain family from LQR, then constrained H2
     # disturbance/actuation sizing. The lower bound leaves 20% DC authority.
-    min_gain = max(MIN_HEAD_GAIN/HEAD, 1.2*cylinder(xmin)[1]/(link_admittance(xmin)*stencil(xmin)))
+    *_, oval_gain = planar_stiffness(2, matched_softening(), stencil(2*A/B))
+    min_gain = max(1.10*oval_gain/HEAD, 1.2*cylinder(xmin)[1]/(link_admittance(xmin)*stencil(xmin)))
     penalty_min = optimize.brentq(lambda q: design(q, sensor_sigma)[0][0]-min_gain, .01, 100.)
     penalties = np.geomspace(penalty_min, max(100., penalty_min*4), 16)
     costs = []

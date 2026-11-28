@@ -9,57 +9,23 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.constants import G, Julian_year
-from scipy.integrate import quad_vec
+from scipy.constants import Julian_year
 from scipy.linalg import eigvals
 from scipy.optimize import root
 
 if __package__:
     from .ring_control import SERVO, WEATHER_T, stencil
-    from .rogue_ring import A, B, RHO, OMEGA_EQ
+    from .ring_geometry import A, B, RHO, OMEGA_EQ, planar_stiffness
 else:
     from ring_control import SERVO, WEATHER_T, stencil
-    from rogue_ring import A, B, RHO, OMEGA_EQ
-
-
-def gravity(n, soft):
-    """Dimensionless Hessian of -1/sqrt(separation^2+soft^2) in a rotating frame."""
-    def pair(t):
-        st = np.sin(t)
-        omc = 2 * np.sin(t / 2)**2
-        em = np.expm1(1j*n*t)
-        diag = omc - (1 - omc)*em
-        off = (1+em)*st
-        delta = np.array([[diag, off], [-off, diag]])
-        chord = np.array([omc, -st])
-        d2 = 2*omc + soft**2
-        projected = chord @ delta
-        return (delta.conj().T @ delta - 3*np.outer(projected.conj(), projected)/d2)/d2**1.5
-
-    # The other semicircle gives the same diagonal and imaginary cross terms.
-    half = quad_vec(pair, 0, np.pi, points=[soft, 20*soft], epsrel=1e-10)[0]
-    hessian = np.diag(np.real(np.diag(half))) + 1j*half.imag
-    if n == 1 and np.linalg.norm(hessian @ np.array([1., 1j])) > 1e-8:
-        raise ArithmeticError("a translation changed the self-gravitational energy")
-    return hessian
+    from ring_geometry import A, B, RHO, OMEGA_EQ, planar_stiffness
 
 
 def global_mode(n, soft, data):
     scale = OMEGA_EQ
-    unit = G*np.pi*RHO*(A/B)**2 / scale**2
-    strain = np.array([1., 1j*n])
-    projector = np.outer(strain.conj(), strain)
-    intrinsic = 1 - 2*np.log(soft*B/A)
-    passive = unit*(gravity(n, soft) + intrinsic*projector) - np.eye(2)
+    strain, projector, passive, amp, static_gain = planar_stiffness(n, soft, stencil(n*A/B))
     gyro = np.array([[0., -2.], [2., 0.]])
     z = np.zeros((2, 2))
-    lowpass = stencil(n*A/B)
-    amp = A/(2*B**2*scale**2)*lowpass
-    # det(H + P E*E) is affine in proportional gain. Its zero is the
-    # stationary bifurcation of the rotating system (where trace is positive).
-    d0 = np.linalg.det(passive).real
-    slope = (np.linalg.det(passive+projector).real - d0)*amp
-    static_gain = -d0/slope if abs(slope) > 1e-10 else None
     kp = amp * data["gain_pressure_head_per_m"]
     kd = amp * data["gain_pressure_head_per_m_s"] * scale
     filt1 = data["kalman_position_gain_s_inv"] / scale
@@ -133,8 +99,10 @@ def global_mode(n, soft, data):
 def calculate(control, solid):
     soft = solid["calibrated_line_softening_over_b"]
     rows = [global_mode(n, soft, control) for n in range(129)]
-    return dict(max_n=rows[-1]["n"], max_ka=rows[-1]["n"]*A/B,
-                resonant_ripple_rms_m=np.sqrt(sum(r["resonant_ripple_variance_m2"] for r in rows)),
+    unstable = [r["n"] for r in rows if r["resonant_ripple_variance_m2"] is None]
+    resonant = None if unstable else np.sqrt(sum(r["resonant_ripple_variance_m2"] for r in rows))
+    return dict(unstable_internal_modes=unstable, max_n=rows[-1]["n"], max_ka=rows[-1]["n"]*A/B,
+                resonant_ripple_rms_m=resonant,
                 max_linewidth_ratio=max(r["linewidth_over_separation_or_weather_corner"] for r in rows),
                 minimum_n_ge_2_stiffness_gain=max(r["stationary_head_gain"] for r in rows[2:]),
                 modes=[r for r in rows if r["n"] in (0,1,2,3,4,8,16,32,64,128)])

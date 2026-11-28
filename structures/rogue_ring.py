@@ -9,18 +9,18 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.constants import G, Julian_year, astronomical_unit
-from scipy.integrate import quad
+from scipy.constants import G, Julian_year
 from scipy.linalg import eigvals, eigvalsh, solve
 from scipy.optimize import brentq
 from scipy.special import eval_jacobi, iv, ivp, kv, kvp, roots_legendre
 
-A = 42_361e3 / 2
-B = 40.85 * astronomical_unit / 2
-RHO = 1000.
+if __package__:
+    from .ring_geometry import A, B, RHO, OMEGA_EQ, grav_average, matched_softening
+else:
+    from ring_geometry import A, B, RHO, OMEGA_EQ, grav_average, matched_softening
+
 STRESS = G * RHO**2 * A**2
 FREQ2 = G * RHO
-OMEGA_EQ = np.sqrt(np.pi * FREQ2 * (A/B)**2 * (np.log(8*B/A) - 1.25))
 
 
 def radial_basis(r, power, size):
@@ -278,13 +278,7 @@ def sleeve_budget(x,shear,density,nu=.5):
 def hoop(young):
     """Euler circular ring and a gravity-coupled rotating slender-line cross-check."""
     gline = G*np.pi*RHO*(A/B)**2
-    def grav_average(fn, eps):
-        return 2*quad(fn,0,np.pi,args=(eps,),points=[eps,20*eps],
-                      epsabs=2e-10,epsrel=2e-10,limit=200)[0]
-    def radial(t, eps):
-        c = 2*np.sin(t/2)**2
-        return c/(2*c+eps*eps)**1.5
-    eps = brentq(lambda e: gline*grav_average(radial,e)/OMEGA_EQ**2-1, .1*A/B, 3*A/B, xtol=1e-17)
+    eps = matched_softening()
     rows = []
     for n in [2,3,4,8,16,64]:
         def grav(t, eps):

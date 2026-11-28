@@ -1,287 +1,288 @@
 {
+  "unstable_internal_modes": [],
   "max_n": 128,
   "max_ka": 0.0008872759307481259,
-  "resonant_ripple_rms_m": 7.890207487374438e-05,
-  "max_linewidth_ratio": 0.0027578075472315367,
+  "resonant_ripple_rms_m": 7.890207401727813e-05,
+  "max_linewidth_ratio": 0.002757807532476161,
   "minimum_n_ge_2_stiffness_gain": 334.1654617514085,
   "modes": [
     {
       "n": 0,
       "stationary_head_gain": null,
-      "resonant_ripple_variance_m2": 9.20467574385584e-15,
-      "linewidth_over_separation_or_weather_corner": 7.46015785648745e-06,
-      "max_rate_per_year": -5.571702024435183e-06,
-      "oscillation_rad_per_year": 0.7468611431043596,
-      "damping_or_growth_yr": 179478.37045384216,
+      "resonant_ripple_variance_m2": 9.204675780734225e-15,
+      "linewidth_over_separation_or_weather_corner": 7.460157861138436e-06,
+      "max_rate_per_year": -5.571702038778026e-06,
+      "oscillation_rad_per_year": 0.746861144561326,
+      "damping_or_growth_yr": 179478.3699918235,
       "min_rotating_static_omega2": -2.5019659862369652e-30,
       "slow_poles_units_Omega": [
         [
-          -1.5602876225427164e-05,
-          -2.0914941111948053
+          -1.560287626559255e-05,
+          -2.0914941152748634
         ],
         [
-          4.0892375424510146e-08,
+          4.089237627689746e-08,
           0.0
         ],
         [
-          -4.089237542438271e-08,
+          -4.0892376276770015e-08,
           0.0
         ],
         [
-          -1.5602876225427157e-05,
-          2.0914941111948053
+          -1.560287626559255e-05,
+          2.0914941152748634
         ]
       ]
     },
     {
       "n": 1,
       "stationary_head_gain": 147.11843025200403,
-      "resonant_ripple_variance_m2": 9.687636178190062e-12,
-      "linewidth_over_separation_or_weather_corner": 7.962792275830045e-05,
-      "max_rate_per_year": -6.112440428993127e-06,
-      "oscillation_rad_per_year": 0.4338570726521374,
-      "damping_or_growth_yr": 163600.77641930085,
-      "min_rotating_static_omega2": -1.2804378503761875e-16,
+      "resonant_ripple_variance_m2": 9.68763606902807e-12,
+      "linewidth_over_separation_or_weather_corner": 7.962792034726909e-05,
+      "max_rate_per_year": -6.112440462228695e-06,
+      "oscillation_rad_per_year": 0.4338570754036375,
+      "damping_or_growth_yr": 163600.77552974375,
+      "min_rotating_static_omega2": -1.2804378503761877e-16,
       "slow_poles_units_Omega": [
         [
-          -4.52943563129423e-05,
-          -3.214964148263932
+          -4.529435638053008e-05,
+          -3.214964155969174
         ],
         [
-          -9.049745986644537e-09,
-          0.9999999826255143
+          1.193959045011294e-08,
+          0.9999999998762212
         ],
         [
-          9.385280248076271e-09,
-          0.9999999999847411
+          -1.1908059892988482e-08,
+          1.0000000000123062
         ],
         [
-          -1.7117148589536192e-05,
-          1.2149641481955757
+          -1.7117148682608372e-05,
+          1.2149641559008182
         ]
       ]
     },
     {
       "n": 2,
       "stationary_head_gain": 334.1654617514085,
-      "resonant_ripple_variance_m2": 1.4903154023727577e-09,
-      "linewidth_over_separation_or_weather_corner": 0.00010451920786613771,
-      "max_rate_per_year": -4.416095420821307e-08,
-      "oscillation_rad_per_year": 0.6778561073659432,
-      "damping_or_growth_yr": 22644438.235757586,
-      "min_rotating_static_omega2": 1.0458415216143064e-17,
+      "resonant_ripple_variance_m2": 1.490315318725118e-09,
+      "linewidth_over_separation_or_weather_corner": 0.00010451920581020268,
+      "max_rate_per_year": -4.416095204285879e-08,
+      "oscillation_rad_per_year": 0.6778561073786665,
+      "damping_or_growth_yr": 22644439.34608762,
+      "min_rotating_static_omega2": 1.0458415736696022e-17,
       "slow_poles_units_Omega": [
         [
-          -9.323789752701444e-05,
-          -4.3538066166314575
+          -9.323789773126877e-05,
+          -4.353806628343744
         ],
         [
-          -1.5078670992276012e-07,
-          -0.0408343502435528
+          -1.5078671531599664e-07,
+          -0.04083435226310795
         ],
         [
-          -1.2366739992298037e-07,
-          1.8982538720657516
+          -1.236673938591681e-07,
+          1.8982538721013817
         ],
         [
-          -6.251641062528256e-05,
-          2.496387094672548
+          -6.251641082335265e-05,
+          2.4963871083687597
         ]
       ]
     },
     {
       "n": 3,
       "stationary_head_gain": 203.58405845869675,
-      "resonant_ripple_variance_m2": 8.780019974467253e-11,
-      "linewidth_over_separation_or_weather_corner": 0.00013783678886465607,
-      "max_rate_per_year": -7.174606716593634e-08,
-      "oscillation_rad_per_year": 1.0003466209847156,
-      "damping_or_growth_yr": 13938046.216347603,
-      "min_rotating_static_omega2": 4.238002137682247e-16,
+      "resonant_ripple_variance_m2": 8.780019866512031e-11,
+      "linewidth_over_separation_or_weather_corner": 0.00013783678654222758,
+      "max_rate_per_year": -7.174606409609167e-08,
+      "oscillation_rad_per_year": 1.0003466209987228,
+      "damping_or_growth_yr": 13938046.812723689,
+      "min_rotating_static_omega2": 4.2380021534418057e-16,
       "slow_poles_units_Omega": [
         [
-          -0.00016362445498044532,
-          -5.514328160471569
+          -0.00016362445546705463,
+          -5.514328176699904
         ],
         [
-          -7.900658105003453e-06,
-          -1.1064697668103065
+          -7.900658030433908e-06,
+          -1.1064697707154951
         ],
         [
-          -2.009161654269853e-07,
-          2.801349469389663
+          -2.009161568302574e-07,
+          2.8013494694288883
         ],
         [
-          -0.00014033149529328007,
-          3.8194484576871455
+          -0.0001403314956931448,
+          3.819448477781444
         ]
       ]
     },
     {
       "n": 4,
       "stationary_head_gain": 187.89144609929704,
-      "resonant_ripple_variance_m2": 6.254579100734869e-11,
-      "linewidth_over_separation_or_weather_corner": 0.00016932220572548278,
-      "max_rate_per_year": -9.097868740466242e-08,
-      "oscillation_rad_per_year": 1.3175531934897906,
-      "damping_or_growth_yr": 10991585.266031796,
-      "min_rotating_static_omega2": 1.0851175518940527e-15,
+      "resonant_ripple_variance_m2": 6.254579025118868e-11,
+      "linewidth_over_separation_or_weather_corner": 0.00016932220315595437,
+      "max_rate_per_year": -9.097868384153599e-08,
+      "oscillation_rad_per_year": 1.3175531935032763,
+      "damping_or_growth_yr": 10991585.696510741,
+      "min_rotating_static_omega2": 1.0851175544973903e-15,
       "slow_poles_units_Omega": [
         [
-          -0.00026028732619324337,
-          -6.699652269331201
+          -0.0002602873271241891,
+          -6.699652290579252
         ],
         [
-          -2.0520747346911526e-05,
-          -2.1527816017226336
+          -2.0520747109133368e-05,
+          -2.15278160693592
         ],
         [
-          -2.547747873991301e-07,
-          3.689648030041854
+          -2.5477477742102637e-07,
+          3.689648030079619
         ],
         [
-          -0.0002494349434447748,
-          5.162785840738559
+          -0.00024943494412720847,
+          5.162785867162132
         ]
       ]
     },
     {
       "n": 8,
       "stationary_head_gain": 168.90051076814382,
-      "resonant_ripple_variance_m2": 4.591938509740876e-11,
-      "linewidth_over_separation_or_weather_corner": 0.0002844757166680807,
-      "max_rate_per_year": -1.331018923967562e-07,
-      "oscillation_rad_per_year": 2.5527554332095597,
-      "damping_or_growth_yr": 7513041.189671101,
-      "min_rotating_static_omega2": 5.812036260647951e-15,
+      "resonant_ripple_variance_m2": 4.591938454952906e-11,
+      "linewidth_over_separation_or_weather_corner": 0.00028447571326232655,
+      "max_rate_per_year": -1.331018880912502e-07,
+      "oscillation_rad_per_year": 2.552755433219742,
+      "damping_or_growth_yr": 7513041.432698786,
+      "min_rotating_static_omega2": 5.812036264867177e-15,
       "slow_poles_units_Omega": [
         [
-          -0.0009578049648819026,
-          -11.69141670926911
+          -0.0009578049688387492,
+          -11.691416754074298
         ],
         [
-          -7.206185141608248e-05,
-          -6.114628037739904
+          -7.206185007915682e-05,
+          -6.114628044185361
         ],
         [
-          -3.727357176189332e-07,
-          7.148682195041314
+          -3.7273570556188547e-07,
+          7.14868219506983
         ],
         [
-          -0.0009981343589402886,
-          10.657362551420862
+          -0.0009981343615539252,
+          10.657362602642989
         ]
       ]
     },
     {
       "n": 16,
       "stationary_head_gain": 155.32127788985616,
-      "resonant_ripple_variance_m2": 4.0855640083385136e-11,
-      "linewidth_over_separation_or_weather_corner": 0.0004899887413861366,
-      "max_rate_per_year": -1.6678249012514922e-07,
-      "oscillation_rad_per_year": 4.931069478594263,
-      "damping_or_growth_yr": 5995833.251138211,
-      "min_rotating_static_omega2": 2.3729692826242037e-14,
+      "resonant_ripple_variance_m2": 4.085563961148102e-11,
+      "linewidth_over_separation_or_weather_corner": 0.0004899887366747824,
+      "max_rate_per_year": -1.6678248555760383e-07,
+      "oscillation_rad_per_year": 4.931069478600869,
+      "damping_or_growth_yr": 5995833.415341547,
+      "min_rotating_static_omega2": 2.372969282986513e-14,
       "slow_poles_units_Omega": [
         [
-          -0.003927428826594017,
-          -22.508269531125375
+          -0.003927428839224925,
+          -22.50826962655529
         ],
         [
-          -9.828823899609439e-05,
-          -13.260039098258789
+          -9.828823669544244e-05,
+          -13.260039102312707
         ],
         [
-          -4.670541494463768e-07,
-          13.808862425891734
+          -4.6705413665551955e-07,
+          13.808862425910233
         ],
         [
-          -0.003993694286212934,
-          21.959446202398745
+          -0.003993694296540477,
+          21.95944630186408
         ]
       ]
     },
     {
       "n": 32,
       "stationary_head_gain": 142.72577909078157,
-      "resonant_ripple_variance_m2": 3.805764661245174e-11,
-      "linewidth_over_separation_or_weather_corner": 0.0008599509935999192,
-      "max_rate_per_year": -1.91591628286253e-07,
-      "oscillation_rad_per_year": 9.49651673697135,
-      "damping_or_growth_yr": 5219434.737022649,
-      "min_rotating_static_omega2": 8.994090802921196e-14,
+      "resonant_ripple_variance_m2": 3.8057646189747846e-11,
+      "linewidth_over_separation_or_weather_corner": 0.0008599509868632266,
+      "max_rate_per_year": -1.9159162375751077e-07,
+      "oscillation_rad_per_year": 9.49651673697529,
+      "damping_or_growth_yr": 5219434.860396907,
+      "min_rotating_static_omega2": 8.994090803176757e-14,
       "slow_poles_units_Omega": [
         [
-          -0.015926267844466692,
-          -45.43011031257412
+          -0.015926267887529152,
+          -45.43011050430345
         ],
         [
-          -8.25418420997428e-05,
-          -26.336020900721863
+          -8.2541840213355e-05,
+          -26.336020902435987
         ],
         [
-          -5.365291339824467e-07,
-          26.59384413772235
+          -5.36529121300253e-07,
+          26.593844137733385
         ],
         [
-          -0.01597655046206357,
-          45.17228707338625
+          -0.01597655050323923,
+          45.17228726681868
         ]
       ]
     },
     {
       "n": 64,
       "stationary_head_gain": 130.34733592473165,
-      "resonant_ripple_variance_m2": 3.594371071137575e-11,
-      "linewidth_over_separation_or_weather_corner": 0.001531287518926898,
-      "max_rate_per_year": -2.0845187120638254e-07,
-      "oscillation_rad_per_year": 18.229323703732742,
-      "damping_or_growth_yr": 4797270.440474613,
-      "min_rotating_static_omega2": 3.331309169994628e-13,
+      "resonant_ripple_variance_m2": 3.594371032759113e-11,
+      "linewidth_over_separation_or_weather_corner": 0.0015312875090485994,
+      "max_rate_per_year": -2.0845186688820355e-07,
+      "oscillation_rad_per_year": 18.229323703734973,
+      "damping_or_growth_yr": 4797270.539852338,
+      "min_rotating_static_omega2": 3.3313091700120704e-13,
       "slow_poles_units_Omega": [
         [
-          -0.0638802920247152,
-          -92.90224341813006
+          -0.06388029219052585,
+          -92.90224379419159
         ],
         [
-          -6.062932102305772e-05,
-          -50.9309004793495
+          -6.0629319775585147e-05,
+          -50.93090048000057
         ],
         [
-          -5.837442008075761e-07,
-          51.04901162610552
+          -5.837441887150392e-07,
+          51.04901162611177
         ],
         [
-          -0.063908469338309,
-          92.7841322669993
+          -0.06390846950287309,
+          92.78413264370559
         ]
       ]
     },
     {
       "n": 128,
       "stationary_head_gain": 118.01890919408788,
-      "resonant_ripple_variance_m2": 3.41352188160869e-11,
-      "linewidth_over_separation_or_weather_corner": 0.0027578075472315367,
-      "max_rate_per_year": -2.1850472045420326e-07,
-      "oscillation_rad_per_year": 34.86205672672895,
-      "damping_or_growth_yr": 4576560.167310397,
-      "min_rotating_static_omega2": 1.219892334759423e-12,
+      "resonant_ripple_variance_m2": 3.413521846514208e-11,
+      "linewidth_over_separation_or_weather_corner": 0.002757807532476161,
+      "max_rate_per_year": -2.1850471643862687e-07,
+      "oscillation_rad_per_year": 34.86205672673019,
+      "damping_or_growth_yr": 4576560.251416257,
+      "min_rotating_static_omega2": 1.219892334760613e-12,
       "slow_poles_units_Omega": [
         [
-          -0.25562554166212287,
-          -190.37683464996255
+          -0.2556255423210388,
+          -190.37683538432088
         ],
         [
-          -4.363735445207843e-05,
-          -97.57267408268734
+          -4.36373536512266e-05,
+          -97.57267408293193
         ],
         [
-          -6.118959867140605e-07,
-          97.62696455866437
+          -6.118959754689255e-07,
+          97.6269645586678
         ],
         [
-          -0.2556365690340048,
-          190.32254416523594
+          -0.25563656969212134,
+          190.32254489983546
         ]
       ]
     }
