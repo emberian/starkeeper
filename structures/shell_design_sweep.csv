@@ -1,0 +1,190 @@
+material,D_km,BH_mass_kg,t_m,shell_mass_kg,payload_kg,load_over_first_limit,status,first_limit
+S355 structural steel,1,3.67328784e+16,5,1.22078547e+11,1.22078547e+10,0.079894572,within centered load limit,von Mises yield
+S355 structural steel,1.778279,1.16159561e+17,8.89139705,6.86498118e+11,6.86498118e+10,0.14207487,within centered load limit,von Mises yield
+S355 structural steel,3.162278,3.67328784e+17,15.8113883,3.86046261e+12,3.86046261e+11,0.25264882,within centered load limit,von Mises yield
+S355 structural steel,5.623413,1.16159561e+18,28.1170663,2.17089766e+13,2.17089766e+12,0.44928019,within centered load limit,von Mises yield
+S355 structural steel,10,3.67328784e+18,50,1.22078547e+14,1.22078547e+13,0.79894572,within centered load limit,von Mises yield
+S355 structural steel,17.78279,1.16159561e+19,88.9139705,6.86498118e+14,6.86498118e+13,1.4207487,beyond first limit,von Mises yield
+S355 structural steel,31.62278,3.67328784e+19,158.113883,3.86046261e+15,3.86046261e+14,2.5264882,beyond first limit,von Mises yield
+S355 structural steel,56.23413,1.16159561e+20,281.170663,2.17089766e+16,2.17089766e+15,4.4928019,beyond first limit,von Mises yield
+S355 structural steel,100,3.67328784e+20,500,1.22078547e+17,1.22078547e+16,7.9894572,beyond first limit,von Mises yield
+S355 structural steel,177.8279,1.16159561e+21,889.139705,6.86498118e+17,6.86498118e+16,14.207487,beyond first limit,von Mises yield
+S355 structural steel,316.2278,3.67328784e+21,1581.13883,3.86046261e+18,3.86046261e+17,25.264882,beyond first limit,von Mises yield
+S355 structural steel,562.3413,1.16159561e+22,2811.70663,2.17089766e+19,2.17089766e+18,44.928019,beyond first limit,von Mises yield
+S355 structural steel,1000,3.67328784e+22,5000,1.22078547e+20,1.22078547e+19,79.894572,beyond first limit,von Mises yield
+S355 structural steel,1778.279,1.16159561e+23,8891.39705,6.86498118e+20,6.86498118e+19,142.07487,beyond first limit,von Mises yield
+S355 structural steel,3162.278,3.67328784e+23,15811.3883,3.86046261e+21,3.86046261e+20,252.64882,beyond first limit,von Mises yield
+S355 structural steel,5623.413,1.16159561e+24,28117.0663,2.17089766e+22,2.17089766e+21,449.28019,beyond first limit,von Mises yield
+S355 structural steel,10000,3.67328784e+24,50000,1.22078547e+23,1.22078547e+22,798.94572,beyond first limit,von Mises yield
+S355 structural steel,17782.79,1.16159561e+25,88913.9705,6.86498118e+23,6.86498118e+22,1420.7487,beyond first limit,von Mises yield
+S355 structural steel,31622.78,3.67328784e+25,158113.883,3.86046261e+24,3.86046261e+23,2526.4882,beyond first limit,von Mises yield
+S355 structural steel,56234.13,1.16159561e+26,281170.663,2.17089766e+25,2.17089766e+24,4492.8019,beyond first limit,von Mises yield
+S355 structural steel,100000,3.67328784e+26,500000,1.22078547e+26,1.22078547e+25,7989.4572,beyond first limit,von Mises yield
+Ti-6Al-4V,1,3.67328784e+16,5,6.8892734e+10,6.8892734e+09,0.030103175,within centered load limit,von Mises yield
+Ti-6Al-4V,1.778279,1.16159561e+17,8.89139705,3.87412314e+11,3.87412314e+10,0.053531857,within centered load limit,von Mises yield
+Ti-6Al-4V,3.162278,3.67328784e+17,15.8113883,2.17857954e+12,2.17857954e+11,0.095194599,within centered load limit,von Mises yield
+Ti-6Al-4V,5.623413,1.16159561e+18,28.1170663,1.2251053e+13,1.2251053e+12,0.1692826,within centered load limit,von Mises yield
+Ti-6Al-4V,10,3.67328784e+18,50,6.8892734e+13,6.8892734e+12,0.30103175,within centered load limit,von Mises yield
+Ti-6Al-4V,17.78279,1.16159561e+19,88.9139705,3.87412314e+14,3.87412314e+13,0.53531857,within centered load limit,von Mises yield
+Ti-6Al-4V,31.62278,3.67328784e+19,158.113883,2.17857954e+15,2.17857954e+14,0.95194599,within centered load limit,von Mises yield
+Ti-6Al-4V,56.23413,1.16159561e+20,281.170663,1.2251053e+16,1.2251053e+15,1.692826,beyond first limit,von Mises yield
+Ti-6Al-4V,100,3.67328784e+20,500,6.8892734e+16,6.8892734e+15,3.0103175,beyond first limit,von Mises yield
+Ti-6Al-4V,177.8279,1.16159561e+21,889.139705,3.87412314e+17,3.87412314e+16,5.3531857,beyond first limit,von Mises yield
+Ti-6Al-4V,316.2278,3.67328784e+21,1581.13883,2.17857954e+18,2.17857954e+17,9.5194599,beyond first limit,von Mises yield
+Ti-6Al-4V,562.3413,1.16159561e+22,2811.70663,1.2251053e+19,1.2251053e+18,16.92826,beyond first limit,von Mises yield
+Ti-6Al-4V,1000,3.67328784e+22,5000,6.8892734e+19,6.8892734e+18,30.103175,beyond first limit,von Mises yield
+Ti-6Al-4V,1778.279,1.16159561e+23,8891.39705,3.87412314e+20,3.87412314e+19,53.531857,beyond first limit,von Mises yield
+Ti-6Al-4V,3162.278,3.67328784e+23,15811.3883,2.17857954e+21,2.17857954e+20,95.194599,beyond first limit,von Mises yield
+Ti-6Al-4V,5623.413,1.16159561e+24,28117.0663,1.2251053e+22,1.2251053e+21,169.2826,beyond first limit,von Mises yield
+Ti-6Al-4V,10000,3.67328784e+24,50000,6.8892734e+22,6.8892734e+21,301.03175,beyond first limit,von Mises yield
+Ti-6Al-4V,17782.79,1.16159561e+25,88913.9705,3.87412314e+23,3.87412314e+22,535.31857,beyond first limit,von Mises yield
+Ti-6Al-4V,31622.78,3.67328784e+25,158113.883,2.17857954e+24,2.17857954e+23,951.94599,beyond first limit,von Mises yield
+Ti-6Al-4V,56234.13,1.16159561e+26,281170.663,1.2251053e+25,1.2251053e+24,1692.826,beyond first limit,von Mises yield
+Ti-6Al-4V,100000,3.67328784e+26,500000,6.8892734e+25,6.8892734e+24,3010.3175,beyond first limit,von Mises yield
+B4C/SiC reaction bonded,1,3.67328784e+16,5,4.43215106e+10,4.43215106e+09,0.0065285638,within centered load limit,global buckling
+B4C/SiC reaction bonded,1.778279,1.16159561e+17,8.89139705,2.4923817e+11,2.4923817e+10,0.011609611,within centered load limit,global buckling
+B4C/SiC reaction bonded,3.162278,3.67328784e+17,15.8113883,1.40156923e+12,1.40156923e+11,0.020645131,within centered load limit,global buckling
+B4C/SiC reaction bonded,5.623413,1.16159561e+18,28.1170663,7.88160298e+12,7.88160298e+11,0.036712812,within centered load limit,global buckling
+B4C/SiC reaction bonded,10,3.67328784e+18,50,4.43215106e+13,4.43215106e+12,0.065285638,within centered load limit,global buckling
+B4C/SiC reaction bonded,17.78279,1.16159561e+19,88.9139705,2.4923817e+14,2.4923817e+13,0.11609611,within centered load limit,global buckling
+B4C/SiC reaction bonded,31.62278,3.67328784e+19,158.113883,1.40156923e+15,1.40156923e+14,0.20645131,within centered load limit,global buckling
+B4C/SiC reaction bonded,56.23413,1.16159561e+20,281.170663,7.88160298e+15,7.88160298e+14,0.36712812,within centered load limit,global buckling
+B4C/SiC reaction bonded,100,3.67328784e+20,500,4.43215106e+16,4.43215106e+15,0.65285638,within centered load limit,global buckling
+B4C/SiC reaction bonded,177.8279,1.16159561e+21,889.139705,2.4923817e+17,2.4923817e+16,1.1609611,beyond first limit,global buckling
+B4C/SiC reaction bonded,316.2278,3.67328784e+21,1581.13883,1.40156923e+18,1.40156923e+17,2.0645131,beyond first limit,global buckling
+B4C/SiC reaction bonded,562.3413,1.16159561e+22,2811.70663,7.88160298e+18,7.88160298e+17,3.6712812,beyond first limit,global buckling
+B4C/SiC reaction bonded,1000,3.67328784e+22,5000,4.43215106e+19,4.43215106e+18,6.5285638,beyond first limit,global buckling
+B4C/SiC reaction bonded,1778.279,1.16159561e+23,8891.39705,2.4923817e+20,2.4923817e+19,11.609611,beyond first limit,global buckling
+B4C/SiC reaction bonded,3162.278,3.67328784e+23,15811.3883,1.40156923e+21,1.40156923e+20,20.645131,beyond first limit,global buckling
+B4C/SiC reaction bonded,5623.413,1.16159561e+24,28117.0663,7.88160298e+21,7.88160298e+20,36.712812,beyond first limit,global buckling
+B4C/SiC reaction bonded,10000,3.67328784e+24,50000,4.43215106e+22,4.43215106e+21,65.285638,beyond first limit,global buckling
+B4C/SiC reaction bonded,17782.79,1.16159561e+25,88913.9705,2.4923817e+23,2.4923817e+22,116.09611,beyond first limit,global buckling
+B4C/SiC reaction bonded,31622.78,3.67328784e+25,158113.883,1.40156923e+24,1.40156923e+23,206.45131,beyond first limit,global buckling
+B4C/SiC reaction bonded,56234.13,1.16159561e+26,281170.663,7.88160298e+24,7.88160298e+23,367.12812,beyond first limit,global buckling
+B4C/SiC reaction bonded,100000,3.67328784e+26,500000,4.43215106e+25,4.43215106e+24,652.85638,beyond first limit,global buckling
+Sintered SiC,1,3.67328784e+16,5,4.89869328e+10,4.89869328e+09,0.0061598131,within centered load limit,global buckling
+Sintered SiC,1.778279,1.16159561e+17,8.89139705,2.75473767e+11,2.75473767e+10,0.010953869,within centered load limit,global buckling
+Sintered SiC,3.162278,3.67328784e+17,15.8113883,1.54910283e+12,1.54910283e+11,0.019479039,within centered load limit,global buckling
+Sintered SiC,5.623413,1.16159561e+18,28.1170663,8.71124539e+12,8.71124539e+11,0.034639174,within centered load limit,global buckling
+Sintered SiC,10,3.67328784e+18,50,4.89869328e+13,4.89869328e+12,0.061598131,within centered load limit,global buckling
+Sintered SiC,17.78279,1.16159561e+19,88.9139705,2.75473767e+14,2.75473767e+13,0.10953869,within centered load limit,global buckling
+Sintered SiC,31.62278,3.67328784e+19,158.113883,1.54910283e+15,1.54910283e+14,0.19479039,within centered load limit,global buckling
+Sintered SiC,56.23413,1.16159561e+20,281.170663,8.71124539e+15,8.71124539e+14,0.34639174,within centered load limit,global buckling
+Sintered SiC,100,3.67328784e+20,500,4.89869328e+16,4.89869328e+15,0.61598131,within centered load limit,global buckling
+Sintered SiC,177.8279,1.16159561e+21,889.139705,2.75473767e+17,2.75473767e+16,1.0953869,beyond first limit,global buckling
+Sintered SiC,316.2278,3.67328784e+21,1581.13883,1.54910283e+18,1.54910283e+17,1.9479039,beyond first limit,global buckling
+Sintered SiC,562.3413,1.16159561e+22,2811.70663,8.71124539e+18,8.71124539e+17,3.4639174,beyond first limit,global buckling
+Sintered SiC,1000,3.67328784e+22,5000,4.89869328e+19,4.89869328e+18,6.1598131,beyond first limit,global buckling
+Sintered SiC,1778.279,1.16159561e+23,8891.39705,2.75473767e+20,2.75473767e+19,10.953869,beyond first limit,global buckling
+Sintered SiC,3162.278,3.67328784e+23,15811.3883,1.54910283e+21,1.54910283e+20,19.479039,beyond first limit,global buckling
+Sintered SiC,5623.413,1.16159561e+24,28117.0663,8.71124539e+21,8.71124539e+20,34.639174,beyond first limit,global buckling
+Sintered SiC,10000,3.67328784e+24,50000,4.89869328e+22,4.89869328e+21,61.598131,beyond first limit,global buckling
+Sintered SiC,17782.79,1.16159561e+25,88913.9705,2.75473767e+23,2.75473767e+22,109.53869,beyond first limit,global buckling
+Sintered SiC,31622.78,3.67328784e+25,158113.883,1.54910283e+24,1.54910283e+23,194.79039,beyond first limit,global buckling
+Sintered SiC,56234.13,1.16159561e+26,281170.663,8.71124539e+24,8.71124539e+23,346.39174,beyond first limit,global buckling
+Sintered SiC,100000,3.67328784e+26,500000,4.89869328e+25,4.89869328e+24,615.98131,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,1,3.67328784e+16,5,2.11343624e+10,2.11343624e+09,0.07956237,within centered load limit,global buckling
+CNT/epoxy laminate surrogate,1.778279,1.16159561e+17,8.89139705,1.18847254e+11,1.18847254e+10,0.14148413,within centered load limit,global buckling
+CNT/epoxy laminate surrogate,3.162278,3.67328784e+17,15.8113883,6.68327222e+11,6.68327222e+10,0.25159831,within centered load limit,global buckling
+CNT/epoxy laminate surrogate,5.623413,1.16159561e+18,28.1170663,3.75828016e+12,3.75828016e+11,0.44741209,within centered load limit,global buckling
+CNT/epoxy laminate surrogate,10,3.67328784e+18,50,2.11343624e+13,2.11343624e+12,0.7956237,within centered load limit,global buckling
+CNT/epoxy laminate surrogate,17.78279,1.16159561e+19,88.9139705,1.18847254e+14,1.18847254e+13,1.4148413,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,31.62278,3.67328784e+19,158.113883,6.68327222e+14,6.68327222e+13,2.5159831,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,56.23413,1.16159561e+20,281.170663,3.75828016e+15,3.75828016e+14,4.4741209,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,100,3.67328784e+20,500,2.11343624e+16,2.11343624e+15,7.956237,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,177.8279,1.16159561e+21,889.139705,1.18847254e+17,1.18847254e+16,14.148413,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,316.2278,3.67328784e+21,1581.13883,6.68327222e+17,6.68327222e+16,25.159831,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,562.3413,1.16159561e+22,2811.70663,3.75828016e+18,3.75828016e+17,44.741209,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,1000,3.67328784e+22,5000,2.11343624e+19,2.11343624e+18,79.56237,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,1778.279,1.16159561e+23,8891.39705,1.18847254e+20,1.18847254e+19,141.48413,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,3162.278,3.67328784e+23,15811.3883,6.68327222e+20,6.68327222e+19,251.59831,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,5623.413,1.16159561e+24,28117.0663,3.75828016e+21,3.75828016e+20,447.41209,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,10000,3.67328784e+24,50000,2.11343624e+22,2.11343624e+21,795.6237,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,17782.79,1.16159561e+25,88913.9705,1.18847254e+23,1.18847254e+22,1414.8413,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,31622.78,3.67328784e+25,158113.883,6.68327222e+23,6.68327222e+22,2515.9831,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,56234.13,1.16159561e+26,281170.663,3.75828016e+24,3.75828016e+23,4474.1209,beyond first limit,global buckling
+CNT/epoxy laminate surrogate,100000,3.67328784e+26,500000,2.11343624e+25,2.11343624e+24,7956.237,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,1,3.67328784e+16,5,2.95476737e+10,2.95476737e+09,0.058287193,within centered load limit,global buckling
+GO/glass/epoxy laminate surrogate,1.778279,1.16159561e+17,8.89139705,1.6615878e+11,1.6615878e+10,0.10365092,within centered load limit,global buckling
+GO/glass/epoxy laminate surrogate,3.162278,3.67328784e+17,15.8113883,9.34379486e+11,9.34379486e+10,0.18432029,within centered load limit,global buckling
+GO/glass/epoxy laminate surrogate,5.623413,1.16159561e+18,28.1170663,5.25440198e+12,5.25440198e+11,0.32777298,within centered load limit,global buckling
+GO/glass/epoxy laminate surrogate,10,3.67328784e+18,50,2.95476737e+13,2.95476737e+12,0.58287193,within centered load limit,global buckling
+GO/glass/epoxy laminate surrogate,17.78279,1.16159561e+19,88.9139705,1.6615878e+14,1.6615878e+13,1.0365092,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,31.62278,3.67328784e+19,158.113883,9.34379486e+14,9.34379486e+13,1.8432029,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,56.23413,1.16159561e+20,281.170663,5.25440198e+15,5.25440198e+14,3.2777298,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,100,3.67328784e+20,500,2.95476737e+16,2.95476737e+15,5.8287193,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,177.8279,1.16159561e+21,889.139705,1.6615878e+17,1.6615878e+16,10.365092,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,316.2278,3.67328784e+21,1581.13883,9.34379486e+17,9.34379486e+16,18.432029,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,562.3413,1.16159561e+22,2811.70663,5.25440198e+18,5.25440198e+17,32.777298,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,1000,3.67328784e+22,5000,2.95476737e+19,2.95476737e+18,58.287193,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,1778.279,1.16159561e+23,8891.39705,1.6615878e+20,1.6615878e+19,103.65092,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,3162.278,3.67328784e+23,15811.3883,9.34379486e+20,9.34379486e+19,184.32029,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,5623.413,1.16159561e+24,28117.0663,5.25440198e+21,5.25440198e+20,327.77298,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,10000,3.67328784e+24,50000,2.95476737e+22,2.95476737e+21,582.87193,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,17782.79,1.16159561e+25,88913.9705,1.6615878e+23,1.6615878e+22,1036.5092,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,31622.78,3.67328784e+25,158113.883,9.34379486e+23,9.34379486e+22,1843.2029,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,56234.13,1.16159561e+26,281170.663,5.25440198e+24,5.25440198e+23,3277.7298,beyond first limit,global buckling
+GO/glass/epoxy laminate surrogate,100000,3.67328784e+26,500000,2.95476737e+25,2.95476737e+24,5828.7193,beyond first limit,global buckling
+Bulk polycrystalline diamond,1,3.67328784e+16,5,5.45854394e+10,5.45854394e+09,0.0036393193,within centered load limit,face compression
+Bulk polycrystalline diamond,1.778279,1.16159561e+17,8.89139705,3.06956483e+11,3.06956483e+10,0.0064717266,within centered load limit,face compression
+Bulk polycrystalline diamond,3.162278,3.67328784e+17,15.8113883,1.72614316e+12,1.72614316e+11,0.011508538,within centered load limit,face compression
+Bulk polycrystalline diamond,5.623413,1.16159561e+18,28.1170663,9.7068163e+12,9.7068163e+11,0.020465396,within centered load limit,face compression
+Bulk polycrystalline diamond,10,3.67328784e+18,50,5.45854394e+13,5.45854394e+12,0.036393193,within centered load limit,face compression
+Bulk polycrystalline diamond,17.78279,1.16159561e+19,88.9139705,3.06956483e+14,3.06956483e+13,0.064717266,within centered load limit,face compression
+Bulk polycrystalline diamond,31.62278,3.67328784e+19,158.113883,1.72614316e+15,1.72614316e+14,0.11508538,within centered load limit,face compression
+Bulk polycrystalline diamond,56.23413,1.16159561e+20,281.170663,9.7068163e+15,9.7068163e+14,0.20465396,within centered load limit,face compression
+Bulk polycrystalline diamond,100,3.67328784e+20,500,5.45854394e+16,5.45854394e+15,0.36393193,within centered load limit,face compression
+Bulk polycrystalline diamond,177.8279,1.16159561e+21,889.139705,3.06956483e+17,3.06956483e+16,0.64717266,within centered load limit,face compression
+Bulk polycrystalline diamond,316.2278,3.67328784e+21,1581.13883,1.72614316e+18,1.72614316e+17,1.1508538,beyond first limit,face compression
+Bulk polycrystalline diamond,562.3413,1.16159561e+22,2811.70663,9.7068163e+18,9.7068163e+17,2.0465396,beyond first limit,face compression
+Bulk polycrystalline diamond,1000,3.67328784e+22,5000,5.45854394e+19,5.45854394e+18,3.6393193,beyond first limit,face compression
+Bulk polycrystalline diamond,1778.279,1.16159561e+23,8891.39705,3.06956483e+20,3.06956483e+19,6.4717266,beyond first limit,face compression
+Bulk polycrystalline diamond,3162.278,3.67328784e+23,15811.3883,1.72614316e+21,1.72614316e+20,11.508538,beyond first limit,face compression
+Bulk polycrystalline diamond,5623.413,1.16159561e+24,28117.0663,9.7068163e+21,9.7068163e+20,20.465396,beyond first limit,face compression
+Bulk polycrystalline diamond,10000,3.67328784e+24,50000,5.45854394e+22,5.45854394e+21,36.393193,beyond first limit,face compression
+Bulk polycrystalline diamond,17782.79,1.16159561e+25,88913.9705,3.06956483e+23,3.06956483e+22,64.717266,beyond first limit,face compression
+Bulk polycrystalline diamond,31622.78,3.67328784e+25,158113.883,1.72614316e+24,1.72614316e+23,115.08538,beyond first limit,face compression
+Bulk polycrystalline diamond,56234.13,1.16159561e+26,281170.663,9.7068163e+24,9.7068163e+23,204.65396,beyond first limit,face compression
+Bulk polycrystalline diamond,100000,3.67328784e+26,500000,5.45854394e+25,5.45854394e+24,363.93193,beyond first limit,face compression
+Diamond foam sandwich,1,3.67328784e+16,5,7.91496335e+09,791496335,0.023577394,within centered load limit,core crush
+Diamond foam sandwich,1.778279,1.16159561e+17,8.89139705,4.45091098e+10,4.45091098e+09,0.041927194,within centered load limit,core crush
+Diamond foam sandwich,3.162278,3.67328784e+17,15.8113883,2.50293118e+11,2.50293118e+10,0.074558266,within centered load limit,core crush
+Diamond foam sandwich,5.623413,1.16159561e+18,28.1170663,1.40750164e+12,1.40750164e+11,0.13258543,within centered load limit,core crush
+Diamond foam sandwich,10,3.67328784e+18,50,7.91496335e+12,7.91496335e+11,0.23577394,within centered load limit,core crush
+Diamond foam sandwich,17.78279,1.16159561e+19,88.9139705,4.45091098e+13,4.45091098e+12,0.41927194,within centered load limit,core crush
+Diamond foam sandwich,31.62278,3.67328784e+19,158.113883,2.50293118e+14,2.50293118e+13,0.74558266,within centered load limit,core crush
+Diamond foam sandwich,56.23413,1.16159561e+20,281.170663,1.40750164e+15,1.40750164e+14,1.3258543,beyond first limit,core crush
+Diamond foam sandwich,100,3.67328784e+20,500,7.91496335e+15,7.91496335e+14,2.3577394,beyond first limit,core crush
+Diamond foam sandwich,177.8279,1.16159561e+21,889.139705,4.45091098e+16,4.45091098e+15,4.1927194,beyond first limit,core crush
+Diamond foam sandwich,316.2278,3.67328784e+21,1581.13883,2.50293118e+17,2.50293118e+16,7.4558266,beyond first limit,core crush
+Diamond foam sandwich,562.3413,1.16159561e+22,2811.70663,1.40750164e+18,1.40750164e+17,13.258543,beyond first limit,core crush
+Diamond foam sandwich,1000,3.67328784e+22,5000,7.91496335e+18,7.91496335e+17,23.577394,beyond first limit,core crush
+Diamond foam sandwich,1778.279,1.16159561e+23,8891.39705,4.45091098e+19,4.45091098e+18,41.927194,beyond first limit,core crush
+Diamond foam sandwich,3162.278,3.67328784e+23,15811.3883,2.50293118e+20,2.50293118e+19,74.558266,beyond first limit,core crush
+Diamond foam sandwich,5623.413,1.16159561e+24,28117.0663,1.40750164e+21,1.40750164e+20,132.58543,beyond first limit,core crush
+Diamond foam sandwich,10000,3.67328784e+24,50000,7.91496335e+21,7.91496335e+20,235.77394,beyond first limit,core crush
+Diamond foam sandwich,17782.79,1.16159561e+25,88913.9705,4.45091098e+22,4.45091098e+21,419.27194,beyond first limit,core crush
+Diamond foam sandwich,31622.78,3.67328784e+25,158113.883,2.50293118e+23,2.50293118e+22,745.58266,beyond first limit,core crush
+Diamond foam sandwich,56234.13,1.16159561e+26,281170.663,1.40750164e+24,1.40750164e+23,1325.8543,beyond first limit,core crush
+Diamond foam sandwich,100000,3.67328784e+26,500000,7.91496335e+24,7.91496335e+23,2357.7394,beyond first limit,core crush
+Ribbed diamond foam sandwich,1,3.67328784e+16,5,1.16061026e+10,1.16061026e+09,0.084661318,within centered load limit,core crush
+Ribbed diamond foam sandwich,1.778279,1.16159561e+17,8.89139705,6.52659109e+10,6.52659109e+09,0.15055148,within centered load limit,core crush
+Ribbed diamond foam sandwich,3.162278,3.67328784e+17,15.8113883,3.67017188e+11,3.67017188e+10,0.26772259,within centered load limit,core crush
+Ribbed diamond foam sandwich,5.623413,1.16159561e+18,28.1170663,2.06388932e+12,2.06388932e+11,0.47608558,within centered load limit,core crush
+Ribbed diamond foam sandwich,10,3.67328784e+18,50,1.16061026e+13,1.16061026e+12,0.84661318,within centered load limit,core crush
+Ribbed diamond foam sandwich,17.78279,1.16159561e+19,88.9139705,6.52659109e+13,6.52659109e+12,1.5055148,beyond first limit,core crush
+Ribbed diamond foam sandwich,31.62278,3.67328784e+19,158.113883,3.67017188e+14,3.67017188e+13,2.6772259,beyond first limit,core crush
+Ribbed diamond foam sandwich,56.23413,1.16159561e+20,281.170663,2.06388932e+15,2.06388932e+14,4.7608558,beyond first limit,core crush
+Ribbed diamond foam sandwich,100,3.67328784e+20,500,1.16061026e+16,1.16061026e+15,8.4661318,beyond first limit,core crush
+Ribbed diamond foam sandwich,177.8279,1.16159561e+21,889.139705,6.52659109e+16,6.52659109e+15,15.055148,beyond first limit,core crush
+Ribbed diamond foam sandwich,316.2278,3.67328784e+21,1581.13883,3.67017188e+17,3.67017188e+16,26.772259,beyond first limit,core crush
+Ribbed diamond foam sandwich,562.3413,1.16159561e+22,2811.70663,2.06388932e+18,2.06388932e+17,47.608558,beyond first limit,core crush
+Ribbed diamond foam sandwich,1000,3.67328784e+22,5000,1.16061026e+19,1.16061026e+18,84.661318,beyond first limit,core crush
+Ribbed diamond foam sandwich,1778.279,1.16159561e+23,8891.39705,6.52659109e+19,6.52659109e+18,150.55148,beyond first limit,core crush
+Ribbed diamond foam sandwich,3162.278,3.67328784e+23,15811.3883,3.67017188e+20,3.67017188e+19,267.72259,beyond first limit,core crush
+Ribbed diamond foam sandwich,5623.413,1.16159561e+24,28117.0663,2.06388932e+21,2.06388932e+20,476.08558,beyond first limit,core crush
+Ribbed diamond foam sandwich,10000,3.67328784e+24,50000,1.16061026e+22,1.16061026e+21,846.61318,beyond first limit,core crush
+Ribbed diamond foam sandwich,17782.79,1.16159561e+25,88913.9705,6.52659109e+22,6.52659109e+21,1505.5148,beyond first limit,core crush
+Ribbed diamond foam sandwich,31622.78,3.67328784e+25,158113.883,3.67017188e+23,3.67017188e+22,2677.2259,beyond first limit,core crush
+Ribbed diamond foam sandwich,56234.13,1.16159561e+26,281170.663,2.06388932e+24,2.06388932e+23,4760.8558,beyond first limit,core crush
+Ribbed diamond foam sandwich,100000,3.67328784e+26,500000,1.16061026e+25,1.16061026e+24,8466.1318,beyond first limit,core crush
