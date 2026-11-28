@@ -3,6 +3,7 @@
 Run python stellification/observables.py from the checkout. Use --cold-only to
 regenerate the rigid-rotation sweep before matrix evolution. Moon orbits are
 fixed circles at JPL mean semimajor axes (ssd.jpl.nasa.gov/sats/elem/sep.html).
+For the brown dwarf the four distances are hypothetical comparison orbits.
 A_BOND is a common bolometric scenario, not a measured spectral albedo.
 T_eq assumes unit infrared emissivity and complete redistribution. The second
 temperature adds a constant unobscured modern Sun at 5.204 au to the host;
@@ -182,10 +183,9 @@ def moon_tables(tracks, results):
     moon_col = ["F_radial_W_m2", "Teq_host_K", "Teq_host_sun_K", "Teq_fogg_K"]
     interval_cols = ["track", "moon", "irradiation", "band_low_K", "band_high_K", "contact_yr", "last_exterior_or_contact_yr",
                      "min_Teq_K", "max_Teq_K", "band_start_yr", "band_end_yr",
-                     "band_duration_yr", "start_boundary", "end_boundary"]
+                     "band_duration_yr", "start_boundary", "end_boundary", "accepted_models_in_band",
+                     "entry_bracket_yr", "exit_bracket_yr"]
     for key, d in tracks.items():
-        if key[0] != "jupiter":
-            continue
         track = "_".join(key)
         time, luminosity = d["elapsed_yr"], d["L_surface_Lsun"]
         data = []
@@ -205,11 +205,20 @@ def moon_tables(tracks, results):
                           ts[-1] if len(ts) else None, min(temperatures, default=None), max(temperatures, default=None)]
                 spans = band_intervals(ts, temperatures, band)
                 if not spans:
-                    intervals.append(common + [None, None, 0., "no_resolved_interval", ""])
+                    intervals.append(common + [None, None, 0., "no_measured_duration", "", 0, None, None])
                 for start, stop in spans:
                     end_label = ("photosphere" if contact else "track_end") if stop == ts[-1] else "threshold"
+                    # A track can cross both thresholds in a single accepted step.
+                    # Keep the time brackets and snapshot count alongside that estimate.
+                    bracket = []
+                    for edge in (start, stop):
+                        k = np.searchsorted(time, edge)
+                        bracket.append(time[k] - time[k-1] if 0 < k < len(time) and time[k] != edge else 0.)
+                    measured = np.count_nonzero((ts[:n] >= start) & (ts[:n] <= stop)
+                                                & (temperatures[:n] >= band[0]) & (temperatures[:n] <= band[1]))
                     intervals.append(common + [start, stop, stop - start,
-                                               "track_start" if start == ts[0] else "threshold", end_label])
+                                               "track_start" if start == ts[0] else "threshold", end_label,
+                                               measured, *bracket])
         rows.extend([track, int(number), t, *values] for number, t, *values in
                     zip(d["model_number"], time, *data))
     write_rows(results / "moon_irradiation.csv",
