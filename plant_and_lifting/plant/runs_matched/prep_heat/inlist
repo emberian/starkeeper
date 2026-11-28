@@ -1,0 +1,41 @@
+&star_job
+    history_columns_file = 'history_columns.list'
+    pgstar_flag = .false.
+    save_model_when_terminate = .true.
+    save_model_filename = 'solar.mod'
+    load_saved_model = .true.
+    load_model_filename = '../seed_452/solar.mod'
+    set_initial_dt = .true.
+    years_for_initial_dt = 1000.0
+/
+&eos
+/
+&kap
+    Zbase = 0.0142
+/
+&controls
+    initial_mass = 1
+    initial_z = 0.0142
+    initial_y = 0.2703
+    mixing_length_alpha = 1.9
+    mesh_delta_coeff = 0.8
+    varcontrol_target = 0.0001
+    write_profiles_flag = .false.
+    history_interval = 1
+    terminal_interval = 50
+    photo_interval = 10
+    max_age = 4570000000.0
+    max_years_for_timestep = 5000000.0
+    num_adjusted_dt_steps_before_max_age = 4
+    dt_years_for_steps_before_max_age = 2.5
+    reduction_factor_for_max_timestep = 0.5
+    x_integer_ctrl(1) = 1
+    x_ctrl(1) = 0.2
+    x_ctrl(2) = 10
+    x_ctrl(10) = 4520000000.0
+    x_ctrl(11) = 10000.0
+/
+&colors
+/
+&pgstar
+/
