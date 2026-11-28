@@ -241,6 +241,9 @@ def main():
         core_time = sol.y[1, -1]
         states = sampled_inspiral(host, mass, sol)
         core = subsonic_core_settling_times(host, mass)
+        last_peri = states[-1]["r_peri_R"] * host.radius
+        last_h = math.sqrt(angular_momentum_sq(host, last_peri, CORE * host.radius))
+        peri_mach = last_h / (last_peri * host.sample(last_peri)[2])
         bondi = 2 * G * mass / host.cs[0] ** 2
         equal_mass_r = brentq(
             lambda r, seed=mass: host.gravity(r)[0] - seed, 0.0, host.radius
@@ -264,6 +267,7 @@ def main():
                 to_apo_0p01R_yr=core_time,
                 embedded_to_core_yr=core_time - embedded_time,
                 final_apo_R=CORE,
+                peri_mach_at_core_entry=peri_mach,
                 final_peri_R=states[-1]["r_peri_R"],
                 max_sampled_frac_apo_loss_per_period=max(
                     s["frac_apo_loss_per_period"] for s in states
@@ -294,6 +298,8 @@ def main():
     _, comparison = direct_bound(host, 1e23, GRAZE, APO, 1.25)
     fine = bound_inspiral(host, M_CERES, order=80)
     shorter = bound_inspiral(host, M_CERES, wake_scale=0.25)
+    shallow = bound_inspiral(host, M_CERES, peri_fraction=0.99)
+    omega = 2 * math.pi / (9.925 * 3600)
     check = dict(
         direct_check_mass_kg=1e23,
         direct_check_peri_R=GRAZE,
@@ -309,6 +315,16 @@ def main():
         ceres_grazing_quarter_wake_m_s=capture_ceiling(
             host, M_CERES, 0.9, wake_scale=0.25
         ),
+        solid_body_spin_period_hr=9.925,
+        ceres_grazing_prograde_m_s=capture_ceiling(
+            host, M_CERES, GRAZE, gas_omega_rad_s=omega
+        ),
+        ceres_grazing_retrograde_m_s=capture_ceiling(
+            host, M_CERES, GRAZE, gas_omega_rad_s=-omega
+        ),
+        ceres_shallow_peri_R=0.99,
+        ceres_shallow_to_embedded_yr=shallow.sol(math.log(APO))[1],
+        ceres_shallow_to_core_yr=shallow.y[1, -1],
         ceres_bound_double_order_yr=fine.y[1, -1],
         ceres_bound_quarter_wake_yr=shorter.y[1, -1],
     )

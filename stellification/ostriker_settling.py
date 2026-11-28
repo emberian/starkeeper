@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Planar orbits and finite-wake dynamical friction inside spherical MESA hosts.
 
-The gas is at rest. Ostriker (1999, ApJ 513, 252) solves a linear wake for
+The baseline gas is at rest. Ostriker (1999, ApJ 513, 252) solves a linear wake for
 uniform rectilinear motion. Applying it locally on a curved orbit requires a
 wake extent and renewal prescription. All distances, masses and times are SI.
 """
@@ -39,10 +39,13 @@ class RadialHostProfile:
     m_enc: list[float]  # enclosed mass at the same faces [kg]
     rho: list[float]  # local gas properties at gas_r [SI]
     cs: list[float]
+    # Accepted for compatibility with serialized profiles. The solver rebuilds
+    # the potential from the enclosed mass to keep force and work consistent.
+    phi: list[float] = field(default_factory=list)
     gas_r: list[float] = field(default_factory=list)
 
     def __post_init__(self):
-        if not self.gas_r:
+        if len(self.gas_r) == 0:
             self.gas_r = self.r_grid
         if any(b <= a for a, b in zip(self.r_grid, self.r_grid[1:])):
             raise ValueError("MESA cell face radii must increase outward")
@@ -72,6 +75,8 @@ class RadialHostProfile:
 
     def gravity(self, r):
         """Enclosed mass and Newtonian potential, zero at infinity."""
+        if r <= 0.0:
+            return 0.0, self.phi[0]
         if r >= self.radius:
             return self.mass, -G * self.mass / r
         i = bisect.bisect_right(self.r_grid, r) - 1
@@ -136,7 +141,7 @@ def load_mesa_host_profile(
         else [((a**3 + b**3) / 2) ** (1 / 3) for a, b in zip([0.0] + r[:-1], r)]
     )
     return RadialHostProfile(
-        key, mass[-1], r[-1], kappa_es, [0.0] + r, [0.0] + mass, rho, cs, gas_r
+        key, mass[-1], r[-1], kappa_es, [0.0] + r, [0.0] + mass, rho, cs, gas_r=gas_r
     )
 
 
@@ -232,6 +237,7 @@ def planar_orbit(
     *,
     wake_scale=1.0,
     exit_surface=False,
+    gas_omega_rad_s=0.0,
     rtol=3e-9,
     max_step_dyn=0.045,
     dense=False,
@@ -240,14 +246,18 @@ def planar_orbit(
 
     A separate work state starts at zero to resolve captures where v_inf^2 is
     many orders smaller than the surface kinetic or potential energy.
+    A signed gas angular velocity allows equatorial solid-body rotation while
+    retaining the spherical density and gravity of the input model.
     """
     R = host.radius
     v0 = math.sqrt(G * host.mass / R)
     t0 = R / v0
+    omega = gas_omega_rad_s * t0
 
     def rhs(t, y):
         x, z, vx, vz, _work = y
-        radius, speed = math.hypot(x, z), math.hypot(vx, vz)
+        rel_x, rel_z = vx + omega * z, vz - omega * x
+        radius, speed = math.hypot(x, z), math.hypot(rel_x, rel_z)
         m, rho, cs, _ = host.sample(radius * R)
         drag = (
             drag_deceleration(
@@ -269,9 +279,9 @@ def planar_orbit(
         return (
             vx,
             vz,
-            -gravity * x - damping * vx,
-            -gravity * z - damping * vz,
-            drag * speed,
+            -gravity * x - damping * rel_x,
+            -gravity * z - damping * rel_z,
+            damping * (vx * rel_x + vz * rel_z),
         )
 
     def outbound(t, y):
