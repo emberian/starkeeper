@@ -27,6 +27,9 @@ contains
       type(star_info), pointer :: s
       call star_ptr(id,s,ierr)
       if (ierr /= 0) return
+      ! Unused hooks (e.g. extra profile columns) have intentional null
+      ! implementations. r26 exits when their optional warning is enabled.
+      s%job%warn_run_star_extras=.false.
       s%extras_startup => startup
       s%other_before_struct_burn_mix => update_boundary
       s%extras_finish_step => finish_step
