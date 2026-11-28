@@ -132,7 +132,7 @@ def main():
     figdir = args.out/'figures'
     for d in (seis/'pulse_models',figdir):
         d.mkdir(exist_ok=True,parents=True)
-    modes, ratios, gs, props, cores, coverage = [], [], [], [], [], []
+    modes, ratios, gs, props, cores, coverage, convergence = [], [], [], [], [], [], []
     for star in args.stars:
         case = args.workspace/star
         # Store the four compact pulsation inputs losslessly for independent
@@ -140,6 +140,9 @@ def main():
         with (seis/'pulse_models'/f'{star}.data.GYRE.gz').open('wb') as f:
             with gzip.GzipFile(filename='',mode='wb',fileobj=f,mtime=0) as archive:
                 archive.write((case/'final.data.GYRE').read_bytes())
+        if (case/'refined/comparison.csv').exists():
+            with (case/'refined/comparison.csv').open() as f:
+                convergence.extend(csv.DictReader(f))
         m = list_modes(case,star)
         p = separations(m)
         g = period_pairs(m)
@@ -158,6 +161,8 @@ def main():
         cores.extend(z)
     write(seis/'gyre_modes.csv',modes)
     write(seis/'gyre_coverage.csv',coverage)
+    if convergence:
+        write(seis/'grid_convergence.csv',convergence)
     write(args.out/'gyre_comparison.csv',ratios)
     write(seis/'gyre_periods.csv',gs)
     write(seis/'stellar_models.csv',props)

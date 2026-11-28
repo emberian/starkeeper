@@ -486,6 +486,7 @@ contains
 
       s% xtra(ix_initialized) = 1d0
       s% xtra(ix_L_ref) = L_bol
+      if (s% x_integer_ctrl(2) == 5) s% xtra(ix_L_ref) = max(1d0, s% L(1))
       s% xtra(ix_Lnuc_ref) = L_nuc
       s% xtra(ix_M_ref) = s% xmstar
       s% xtra(ix_R_ref) = s% r(1)
@@ -780,7 +781,14 @@ contains
       if (s% max_years_for_timestep > 0d0) then
          s% dt_next = min(s% dt_next, s% max_years_for_timestep * secyer)
       end if
-      if (s% x_integer_ctrl(4) == 1) s% dt_next = min(s% dt_next, s% x_ctrl(16) * secyer / 40d0)
+      if (s% x_integer_ctrl(4) == 1) then
+         dt_to_start = t_start + max(0d0, s% x_ctrl(19)) - s% star_age
+         if (dt_to_start > 0d0) then
+            s% dt_next = min(s% dt_next, dt_to_start * secyer)
+         else
+            s% dt_next = min(s% dt_next, s% x_ctrl(16) * secyer / 40d0)
+         end if
+      end if
       any_intervention = (s% x_integer_ctrl(1) > 0) .or. lift_is_enabled(s) .or. (s% x_integer_ctrl(3) > 0)
       if (.not. any_intervention .or. t_start <= 0d0) return
 
