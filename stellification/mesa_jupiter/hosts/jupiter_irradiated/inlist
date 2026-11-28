@@ -1,0 +1,29 @@
+&star_job
+  load_saved_model = .true.
+  load_model_filename = 'jupiter_hot.mod'
+  set_initial_dt = .true.
+  years_for_initial_dt = 1d2
+  save_model_filename = 'jupiter_irradiated_4p57Gyr.mod'
+  read_extra_star_job_inlist(1) = .true.
+  extra_star_job_inlist_name(1) = '../inlist_common'
+/
+&eos
+  read_extra_eos_inlist(1) = .true.
+  extra_eos_inlist_name(1) = '../inlist_common'
+/
+&kap
+  read_extra_kap_inlist(1) = .true.
+  extra_kap_inlist_name(1) = '../inlist_common'
+/
+&controls
+  read_extra_controls_inlist(1) = .true.
+  extra_controls_inlist_name(1) = '../inlist_common'
+  read_extra_controls_inlist(2) = .true.
+  extra_controls_inlist_name(2) = 'inlist_atmosphere'
+/
+&pgstar
+  read_extra_pgstar_inlist(1) = .true.
+  extra_pgstar_inlist_name(1) = '../inlist_common'
+/
+&colors
+/

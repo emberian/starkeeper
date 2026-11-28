@@ -14,13 +14,16 @@ from pathlib import Path
 
 
 LSUN_ERG_S = 3.828e33
+SEC_PER_YEAR = 365.25 * 86400
 MSUN_G = 1.3271244e26 / 6.67430e-8  # MESA r26.04.1 const_def
 FLOAT_WITHOUT_E = re.compile(r"^([+-]?\d*\.\d+)([+-]\d{3})$")
 # (MESA history column, published column, multiplicative unit conversion)
 COLUMNS = [
     ("model_number", "model_number", 1), ("star_age", "elapsed_yr", 1),
     ("time_step", "dt_yr", 1), ("photosphere_L", "L_surface_Lsun", 1),
+    ("luminosity_ergs_s", "L_outer_erg_s", 1),
     ("effective_T", "Teff_K", 1), ("photosphere_r", "R_surface_Rsun", 1),
+    ("tau_factor", "tau_factor", 1),
     ("star_mass", "M_total_Msun", 1), ("bh_mass_g", "M_BH_kg", 1e-3),
     ("bh_radius_cm", "R_B_cm", 1), ("bh_lum_erg_s", "L_BH_Lsun", 1/LSUN_ERG_S),
     ("L_center", "L_center_Lsun", 1), ("r_center_cm", "R_center_cm", 1),
@@ -46,7 +49,12 @@ SUMMARY_COLUMNS = [
     "case", "models", "termination_code", "exit_code", "last_model", "elapsed_yr",
     "L_surface_Lsun", "Teff_K", "R_surface_Rsun", "max_L_surface_Lsun", "max_R_surface_Rsun",
     "M_BH_kg", "M_BH_frac_total", "R_B_frac_surface", "max_mass_budget_residual_frac",
+    "integrated_growth_residual_frac_MBH",
 ]
+BOUNDARY_STOPS = {
+    "BH growth faster than host dynamical time", "Bondi cavity gas self-gravity",
+    "Bondi radius reaches photosphere", "resolved gas exhausted",
+}
 
 
 def history_rows(path, columns=COLUMNS):
@@ -94,11 +102,27 @@ def summarize(folder, out):
     rows = history_rows(history)
     if not rows:
         return summary
+    # r26.04.1 may write the terminal trial after a pre-Newton guard. Its
+    # model clock advances while all integrated accretion state stays frozen.
+    if reason in BOUNDARY_STOPS and len(rows) > 1:
+        prev, trial = rows[-2:]
+        if (trial["elapsed_yr"] > prev["elapsed_yr"]
+                and trial["M_BH_kg"] == prev["M_BH_kg"]
+                and trial["M_rad_g"] == prev["M_rad_g"]):
+            rows.pop()
     last = rows[-1]
     budget_errors = [
         abs((r["M_total_Msun"] * MSUN_G - r["M_initial_total_g"]) + r["M_rad_g"])
         / r["M_initial_total_g"] for r in rows
     ]
+    if len(rows) > 1:
+        received = math.fsum(
+            r["dt_yr"] * SEC_PER_YEAR * r["Mdot_in_kg_s"] * (1 - r["epsilon"])
+            for r in rows[1:]
+        )
+        summary["integrated_growth_residual_frac_MBH"] = (
+            (last["M_BH_kg"] - rows[0]["M_BH_kg"]) - received
+        ) / last["M_BH_kg"]
     summary.update(models=len(rows), last_model=int(last["model_number"]),
                    max_L_surface_Lsun=max(r["L_surface_Lsun"] for r in rows),
                    max_R_surface_Rsun=max(r["R_surface_Rsun"] for r in rows),

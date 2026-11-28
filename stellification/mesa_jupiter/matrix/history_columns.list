@@ -7,7 +7,9 @@ r_center_cm
 L_center
 num_zones
 photosphere_L
+luminosity_ergs_s
 photosphere_r
+tau_factor
 effective_T
 log_center_T
 log_center_Rho

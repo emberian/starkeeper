@@ -1,0 +1,31 @@
+&star_job
+  create_initial_model = .true.
+  initial_model_relax_num_steps = 0
+  set_initial_age = .true.
+  initial_age = 0d0
+  center_logP_1st_try_for_create_initial_model = 12.6d0
+  entropy_1st_try_for_create_initial_model = 10.5d0
+  mass_in_gm_for_create_initial_model = 1.898112201650e+30
+  radius_in_cm_for_create_initial_model = 1.39822000e+10
+  save_model_filename = 'jupiter_4p57Gyr.mod'
+  read_extra_star_job_inlist(1) = .true.
+  extra_star_job_inlist_name(1) = '../inlist_common'
+/
+&eos
+  read_extra_eos_inlist(1) = .true.
+  extra_eos_inlist_name(1) = '../inlist_common'
+/
+&kap
+  read_extra_kap_inlist(1) = .true.
+  extra_kap_inlist_name(1) = '../inlist_common'
+/
+&controls
+  read_extra_controls_inlist(1) = .true.
+  extra_controls_inlist_name(1) = '../inlist_common'
+/
+&pgstar
+  read_extra_pgstar_inlist(1) = .true.
+  extra_pgstar_inlist_name(1) = '../inlist_common'
+/
+&colors
+/

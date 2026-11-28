@@ -41,7 +41,8 @@ def read_vizier(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for k in ("profile", "baseline", "grid", "thermo", "transport", "out"):
+    parser.add_argument("--baseline", type=Path, help="include the native photon opacity from the first BH step")
+    for k in ("profile", "grid", "thermo", "transport", "out"):
         parser.add_argument("--"+k, type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
@@ -59,26 +60,52 @@ def main():
     r_proj = min(log_r, rs[-1])
     interp = RegularGridInterpolator((ts,rs),vals[:,1:])
     aes = 10**interp([[log_t,r_proj]])[0]
-    # Common history coefficients are sampled from the pre-step model,
-    # hence the first seeded row evaluates the original cooled host.
-    first = next(r for r in history_rows(args.baseline) if r["kappa_rad_cm2g"] > 0)
-    if abs(rho/first["rho_B_gcm3"]-1)>0.01 or abs(cs/first["cs_B_cms"]-1)>0.01:
-        raise ValueError("Selected history begins at different core conditions")
+    choices = [
+        ("AESOPUS2.1_highR" if r_proj==log_r else "AESOPUS2.1_edge6", aes),
+        ("MESA_effective_transport",p["opacity"][i]),
+        ("fully_ionized_Thomson_reference",0.2*(1+0.7155))
+    ]
+    if args.baseline:
+        # Common history coefficients are sampled from the pre-step model.
+        first = next(r for r in history_rows(args.baseline) if r["kappa_rad_cm2g"] > 0)
+        if abs(rho/first["rho_B_gcm3"]-1)>0.01 or abs(cs/first["cs_B_cms"]-1)>0.01:
+            raise ValueError("Selected history begins at different core conditions")
+        choices.insert(0, ("MESA_photons",first["kappa_rad_cm2g"]))
 
     radius = 2*G*CERES/cs**2
+    radiation_pressure = 7.5657e-15 * 10**(4*log_t) / 3
+    gas_pressure = 10**p["logP"][i] - radiation_pressure
+    p_ratio = radiation_pressure/gas_pressure
     output = []
-    for choice, kappa in (("MESA_photons", first["kappa_rad_cm2g"]),
-                          ("AESOPUS2.1_highR" if r_proj==log_r else "AESOPUS2.1_edge6", aes),
-                          ("MESA_effective_transport", first["kappa_eff_cm2g"]),
-                          ("fully_ionized_Thomson_reference",0.2*(1+0.7155))):
+    for choice, kappa in choices:
         ratio = 3*kappa*rho*radius*cs/C
         edd = 4*np.pi*G*CERES*C/kappa
         output.append(dict(choice=choice, T_K=10**log_t, rho_gcm3=rho, cs_cms=cs, logR=log_r,
-            kappa_cm2g=kappa, L_Edd_Lsun=edd/LSUN, chi=ratio,
+            kappa_cm2g=kappa, tau_B=kappa*rho*radius, L_Edd_Lsun=edd/LSUN, chi=ratio,
+            P_rad_over_P_gas=p_ratio, Flammang_over_Edd=4*(1-1/p["gamma1"][i])*p_ratio,
             M_kg_at_chi_1=CERES*1e-3/ratio,
             Edd_efold_yr_at_eps_008=0.08/0.92*kappa*C/(4*np.pi*G*YEAR),
             Lconv_over_Ledd=16*np.pi*0.1*rho*(G*CERES)**2/(cs*p["gamma1"][i]*edd)))
     write_table(args.out / "opacity_cold_core.csv", list(output[0]), output)
+
+    # Deep-envelope opacity support by mass. The hottest threshold excludes
+    # the Freedman/GS98 blend; the AESOPUS criterion counts thermal coverage
+    # of the high-R portion actually used by the alternate boundary calculation.
+    all_r = p["logRho"] + 18 - 3*p["logT"]
+    domain = [
+        ("GS98_hot_regime_and_above_density_edge", (p["logT"] >= 3.88) & (all_r > 1)),
+        ("AESOPUS_highR_tabulated", (p["logT"] >= ts[0]) & (p["logT"] <= ts[-1])
+                                        & (all_r >= rs[0]) & (all_r <= rs[-1])),
+        ("AESOPUS_T_in_range_above_density_edge", (p["logT"] >= ts[0]) & (p["logT"] <= ts[-1])
+                                        & (all_r > rs[-1])),
+    ]
+    coverage = []
+    for description, selected in domain:
+        coverage.append(dict(domain=description, zones=np.count_nonzero(selected),
+            mass_fraction=p["dm"][selected].sum()/p["dm"].sum(),
+            outermost_face_R_over_Rsurf=(p["radius_cm"][selected].max()/p["radius_cm"].max()
+                                         if np.any(selected) else "")))
+    write_table(args.out / "opacity_host_coverage.csv", list(coverage[0]), coverage)
 
     # Compare states at the same logT and logrho without constructing a fictitious
     # 2D DFT table out of three discrete adiabats. Distances are in dex.

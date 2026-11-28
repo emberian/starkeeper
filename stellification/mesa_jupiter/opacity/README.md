@@ -26,3 +26,5 @@ python measure.py --profile ../hosts/jupiter/profile.data \
     --baseline ../matrix/runs/jupiter_ceres_bellinger/LOGS/history.data \
     --grid high_pressure.dat --thermo becker2.tsv --transport becker4.tsv --out ../../results
 ```
+
+The tabulation assumes a thermal radiation field in local thermodynamic equilibrium. A frequency-dependent flux mean for a hard, incompletely thermalized accretion spectrum would change the radiative force. The optional output `Flammang_over_Edd` applies Bellinger et al. (2023) Eq. 8 to the unperturbed host pressure as a diagnostic of gas pressure dominance. The evolution uses the three closures in the common workdir. [Bellinger et al. (2023)](https://arxiv.org/abs/2312.06782)

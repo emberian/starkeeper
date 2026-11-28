@@ -33,7 +33,10 @@
     atm_T_tau_relation = 'Eddington'
     energy_eqn_option = 'dedt'
     max_age = 1d13
-    max_timestep_factor = 1.4d0
+    ! Step across the initially quiescent thermal phase. MESA's structure
+    ! limits and the module's fractional BH-growth limit remain active.
+    max_timestep_factor = 3d0
+    delta_lgL_limit = 0.035d0
     history_interval = 1
     terminal_interval = 12
     photo_interval = 100

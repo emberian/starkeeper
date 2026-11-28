@@ -1,0 +1,6 @@
+! Keep the deuterium-burning plateau and the cooling tail on the same track.
+&controls
+  max_timestep_factor = 2d0
+  max_years_for_timestep = 1d8
+  delta_lgL_limit = 0.035d0
+/

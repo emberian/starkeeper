@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Usage: cool jupiter|brown_dwarf|jupiter_irradiated OUTPUT_DIRECTORY
+# Source the MESA SDK and export MESA_DIR first. Set SWARM_BUILD to the
+# resource-limited launcher on the compute host if it is outside PATH.
+set -euo pipefail
+case "${1:-}" in
+  jupiter|brown_dwarf|jupiter_irradiated) host=$1 ;;
+  *) echo 'usage: cool {jupiter|brown_dwarf|jupiter_irradiated} output-directory' >&2; exit 2 ;;
+esac
+src=$(cd "$(dirname "$0")" && pwd)
+out=${2:?provide a fresh output directory}
+: "${MESA_DIR:?export MESA_DIR and source the matching SDK}"
+mkdir -p "$out"
+cd "$out"
+mkdir "$host"
+cp "$src"/{history_columns.list,profile_columns.list,inlist_common} .
+cp "$src/$host"/inlist* "$host/"
+cp -R "$MESA_DIR/star/work" "$host/work"
+export OMP_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE GOMP_SPINCOUNT=0 SWARM_MEM_MAX=20G
+launcher=${SWARM_BUILD:-swarm-build}
+cd "$host/work"
+"$launcher" ./mk > build.log 2>&1 &
+echo $! > build.pid
+wait "$!"
+cd ..
+if [[ "$host" != brown_dwarf ]]; then
+  cp "$src/jupiter"/inlist_hot* .
+  cp inlist inlist_cooled
+  cp inlist_hot inlist
+  "$launcher" ./work/star > hot.log 2>&1 &
+  echo $! > hot.pid
+  wait "$!"
+  test -s jupiter_hot.mod
+  cp inlist_cooled inlist
+fi
+"$launcher" ./work/star > run.log 2>&1 &
+echo $! > star.pid
+wait "$!"
+test -s "${host}_4p57Gyr.mod"

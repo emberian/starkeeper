@@ -4,6 +4,11 @@ Run python stellification/observables.py from the checkout. Use --cold-only to
 regenerate the rigid-rotation sweep before matrix evolution. Moon orbits are
 fixed circles at JPL mean semimajor axes (ssd.jpl.nasa.gov/sats/elem/sep.html).
 For the brown dwarf the four distances are hypothetical comparison orbits.
+Angular size and orbit crossings use the reported MESA radius. For a deep
+atmospheric matching point (Eddington tau_factor > 1) r26.04.1 reports the
+outer mesh radius, and Teff from its emergent flux. The physical photosphere
+lies higher. A matching-radius crossing can occur after actual atmosphere
+contact. The inverse-square radial bolometric flux depends only on luminosity.
 A_BOND is a common bolometric scenario, not a measured spectral albedo.
 T_eq assumes unit infrared emissivity and complete redistribution. The second
 temperature adds a constant unobscured modern Sun at 5.204 au to the host;
@@ -62,7 +67,7 @@ def write_rows(path, fields, rows):
         writer.writerow(fields)
         for row in rows:
             writer.writerow("" if x is None or (isinstance(x, float) and np.isnan(x))
-                            else f"{x:.12g}" if isinstance(x, (float, np.floating)) else x for x in row)
+                            else f"{x:.15g}" if isinstance(x, (float, np.floating)) else x for x in row)
 
 
 def irradiation(lum_lsun, r_over_a, distance_m, extra_flux=0.):
@@ -74,7 +79,7 @@ def irradiation(lum_lsun, r_over_a, distance_m, extra_flux=0.):
     radial flux, where sin(alpha)=R/a. Include only exterior points.
     """
     if np.any(np.asarray(r_over_a) > 1.):
-        raise ValueError("the photosphere has crossed the moon")
+        raise ValueError("the model surface has crossed the moon")
     radial = lum_lsun * L_SUN / (4 * np.pi * distance_m**2)
     disk_factor = 2 / (1 + np.sqrt((1 - r_over_a) * (1 + r_over_a)))
     teq = ((1 - A_BOND) * (disk_factor * radial + extra_flux) / (4 * SIGMA))**.25
@@ -112,6 +117,8 @@ def band_intervals(time, teq, bounds=TEMP_BAND):
         dt = time[i + 1] - time[i]
         start = time[i] if left == 0. else time[i] + left * dt
         end = time[i + 1] if right == 1. else time[i] + right * dt
+        if end <= start:
+            continue
         if spans and spans[-1][1] == start:
             spans[-1][1] = end
         else:
@@ -178,7 +185,7 @@ def load_tracks(results):
 
 def moon_tables(tracks, results):
     # Keep one wide file, indexed by accepted model. A blank means a prior
-    # photospheric contact, after which a surviving satellite is unmodeled.
+    # crossing of the reported radius, after which survival is unmodeled.
     rows, intervals = [], []
     moon_col = ["F_radial_W_m2", "Teq_host_K", "Teq_host_sun_K", "Teq_fogg_K"]
     interval_cols = ["track", "moon", "irradiation", "band_low_K", "band_high_K", "contact_yr", "last_exterior_or_contact_yr",
@@ -207,7 +214,7 @@ def moon_tables(tracks, results):
                 if not spans:
                     intervals.append(common + [None, None, 0., "no_measured_duration", "", 0, None, None])
                 for start, stop in spans:
-                    end_label = ("photosphere" if contact else "track_end") if stop == ts[-1] else "threshold"
+                    end_label = ("model_surface" if contact else "track_end") if stop == ts[-1] else "threshold"
                     # A track can cross both thresholds in a single accepted step.
                     # Keep the time brackets and snapshot count alongside that estimate.
                     bracket = []
@@ -264,7 +271,7 @@ def lightcurves(tracks, figures):
         handles = [Line2D([], [], color=COLORS[c], linestyle=STYLES[c], label=label)
                    for c, label in CLOSURES.items() if c in present]
         fig.legend(handles=handles, loc="outside lower center", ncols=len(handles), frameon=False)
-        fig.suptitle(f"{title}  |  Photospheric evolution")
+        fig.suptitle(f"{title}  |  Surface evolution")
         save(fig, figures / f"lightcurve_{host}.svg")
 
 

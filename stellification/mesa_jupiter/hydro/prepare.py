@@ -28,7 +28,7 @@ def main():
     parser.add_argument("--closure", choices=["trapped", "bellinger", "unseeded"],
                         default="trapped")
     parser.add_argument("--acoustic", action="store_true",
-                        help="resolve the first ten hours at steps of at most 30 seconds")
+                        help="resolve the first three hours at steps of at most 60 seconds")
     args = parser.parse_args()
     host = args.host.resolve(strict=True)
     inputs = Template((MATRIX / "inlist.template").read_text()).substitute(
@@ -53,8 +53,8 @@ def main():
     steps_before_use_velocity_time_centering = 0
     include_P_in_velocity_time_centering = .true.
     include_L_in_velocity_time_centering = .true.
-    max_timestep = 30
-    max_age = 1.14077d-3"""
+    max_timestep = 60
+    max_age_in_seconds = 10800"""
     inputs = insert_controls(inputs, "controls", settings)
     columns = (MATRIX / "history_columns.list").read_text().splitlines()
     columns += """dynamic_timescale v_div_csound_max v_div_csound_surf v_surf
